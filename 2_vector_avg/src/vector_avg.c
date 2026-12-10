@@ -54,28 +54,72 @@ sum_t vector_avg_scalar(int n, const elem_t *a)
 #if !defined(FP64) && !defined(FP16)
 
 /* Exercise 2, fp32: vector average with RVV intrinsics (e32, m1) */
+/* solution: VLEN / 32 partial sums in one register, reduced to a
+ * single float only at the end (one reduction, not one per step). */
 float vector_avg_rvv(int n, const float *a)
 {
-	/* your code here */
-	return 0;
+	size_t vlmax = __riscv_vsetvlmax_e32m1();                   /* elements in a register */
+	vfloat32m1_t vsum = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);    /* partial sums = 0 */
+
+	size_t vl;
+	for (int i = 0; i < n; i += vl) {
+		vl = __riscv_vsetvl_e32m1(n - i);
+		vfloat32m1_t va = __riscv_vle32_v_f32m1(&a[i], vl);
+		vsum = __riscv_vfadd_vv_f32m1_tu(vsum, vsum, va, vl);   /* elements >= vl unchanged */
+	}
+
+	/* reduction: total = 0 + vsum[0] + ... + vsum[vlmax-1] */
+	vfloat32m1_t vzero = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);
+	vfloat32m1_t vtotal = __riscv_vfredusum_vs_f32m1_f32m1(vsum, vzero, vlmax);
+	float sum = __riscv_vfmv_f_s_f32m1_f32(vtotal);
+	return sum / n;
 }
 
 #elif defined(FP64)
 
 /* Exercise 2, fp64: vector average with RVV intrinsics (e64, m1) */
+/* solution: VLEN / 64 partial sums in one register, reduced to a
+ * single double only at the end (one reduction, not one per step). */
 double vector_avg_rvv(int n, const double *a)
 {
-	/* your code here */
-	return 0;
+	size_t vlmax = __riscv_vsetvlmax_e64m1();                   /* elements in a register */
+	vfloat64m1_t vsum = __riscv_vfmv_v_f_f64m1(0.0, vlmax);    /* partial sums = 0 */
+
+	size_t vl;
+	for (int i = 0; i < n; i += vl) {
+		vl = __riscv_vsetvl_e64m1(n - i);
+		vfloat64m1_t va = __riscv_vle64_v_f64m1(&a[i], vl);
+		vsum = __riscv_vfadd_vv_f64m1_tu(vsum, vsum, va, vl);   /* elements >= vl unchanged */
+	}
+
+	/* reduction: total = 0 + vsum[0] + ... + vsum[vlmax-1] */
+	vfloat64m1_t vzero = __riscv_vfmv_v_f_f64m1(0.0, vlmax);
+	vfloat64m1_t vtotal = __riscv_vfredusum_vs_f64m1_f64m1(vsum, vzero, vlmax);
+	double sum = __riscv_vfmv_f_s_f64m1_f64(vtotal);
+	return sum / n;
 }
 
 #elif defined(FP16)
 
 /* Exercise 2, fp16: vector average with RVV intrinsics (e16, m1 data, e32, m2 sums) */
+/* solution: fp32 partial sums in a register group of 2 (m2), widening add of the fp16 chunks */
 float vector_avg_rvv(int n, const _Float16 *a)
 {
-	/* your code here */
-	return 0;
+	size_t vlmax = __riscv_vsetvlmax_e32m2();                   /* = vsetvlmax_e16m1 */
+	vfloat32m2_t vsum = __riscv_vfmv_v_f_f32m2(0.0f, vlmax);    /* partial sums = 0 */
+
+	size_t vl;
+	for (int i = 0; i < n; i += vl) {
+		vl = __riscv_vsetvl_e16m1(n - i);
+		vfloat16m1_t va = __riscv_vle16_v_f16m1(&a[i], vl);
+		vsum = __riscv_vfwadd_wv_f32m2_tu(vsum, vsum, va, vl);  /* vsum += (fp32) va, elements >= vl unchanged */
+	}
+
+	/* reduction: total = 0 + vsum[0] + ... + vsum[vlmax-1] */
+	vfloat32m1_t vzero = __riscv_vfmv_v_f_f32m1(0.0f, __riscv_vsetvlmax_e32m1());
+	vfloat32m1_t vtotal = __riscv_vfredusum_vs_f32m2_f32m1(vsum, vzero, vlmax);
+	float sum = __riscv_vfmv_f_s_f32m1_f32(vtotal);
+	return sum / n;
 }
 
 #endif
