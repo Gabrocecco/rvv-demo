@@ -1,13 +1,14 @@
 /*
  * harness.c - timing and checking of the vector average. Do not edit.
  *
- * Usage:   ./vector_avg [-n=N] [-kernel=K] [-reps=R]
+ * Usage:   ./vector_avg [-n=N] [-kernel=K] [-reps=R] [-label=L]
  *   -n       number of elements of the vector (default 16777216)
  *   -kernel  rvv:     vector_avg_rvv in vector_avg.c (default)
  *            scalar:  vector_avg_scalar in vector_avg.c, the reference with one loop
  *   -reps    repetitions, the best time is kept (default 10)
- *   Built with -DAUTOVEC (and without -fno-tree-vectorize) the scalar kernel is
- *   the same C code auto-vectorized by gcc, printed as "autovec".
+ *   -label   name printed in the first column instead of the kernel (default:
+ *            the kernel), e.g. -label=autovec for the scalar kernel of a build
+ *            without -fno-tree-vectorize (the same C code, auto-vectorized by gcc)
  * Output:  kernel n seconds GB/s GFLOP/s check
  */
 #include <stdio.h>
@@ -36,12 +37,6 @@ typedef float    sum_t;
 
 sum_t vector_avg_scalar(int n, const elem_t *a);
 sum_t vector_avg_rvv(int n, const elem_t *a);
-
-#ifdef AUTOVEC
-const char *SCALAR = "autovec";     /* scalar C code, auto-vectorized by gcc */
-#else
-const char *SCALAR = "scalar";      /* scalar C code, -fno-tree-vectorize    */
-#endif
 
 double now(void)
 {
@@ -79,10 +74,12 @@ int main(int argc, char **argv)
 {
 	int n = 16777216, reps = 10;
 	const char *kernel = "rvv";
+	const char *label = NULL;
 	for (int i = 1; i < argc; i++) {
 		if (strncmp(argv[i], "-n=", 3) == 0)         n = atoi(argv[i] + 3);
 		if (strncmp(argv[i], "-reps=", 6) == 0)      reps = atoi(argv[i] + 6);
 		if (strncmp(argv[i], "-kernel=", 8) == 0)    kernel = argv[i] + 8;
+		if (strncmp(argv[i], "-label=", 7) == 0)     label = argv[i] + 7;
 	}
 
 	int scalar = strcmp(kernel, "scalar") == 0;
@@ -109,7 +106,7 @@ int main(int argc, char **argv)
 	}
 
 	/* bytes: read a; flops: one add per element */
-	printf("%s %d %.9f %.2f %.2f %s\n", scalar ? SCALAR : kernel, n, best,
+	printf("%s %d %.9f %.2f %.2f %s\n", label ? label : kernel, n, best,
 	       1.0 * n * sizeof(elem_t) / best / 1e9, 1.0 * n / best / 1e9,
 	       check(n, a, avg) ? "OK" : "WRONG");
 	free(a);

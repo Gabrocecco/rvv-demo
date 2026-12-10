@@ -1,13 +1,14 @@
 /*
  * harness.c - timing and checking of the vector add. Do not edit.
  *
- * Usage:   ./vector_add [-n=N] [-kernel=K] [-reps=R]
+ * Usage:   ./vector_add [-n=N] [-kernel=K] [-reps=R] [-label=L]
  *   -n       number of elements of each vector (default 16777216)
  *   -kernel  rvv:     vector_add_rvv in vector_add.c (default)
  *            scalar:  vector_add_scalar in vector_add.c, the reference with one loop
  *   -reps    repetitions, the best time is kept (default 10)
- *   Built with -DAUTOVEC (and without -fno-tree-vectorize) the scalar kernel is
- *   the same C code auto-vectorized by gcc, printed as "autovec".
+ *   -label   name printed in the first column instead of the kernel (default:
+ *            the kernel), e.g. -label=autovec for the scalar kernel of a build
+ *            without -fno-tree-vectorize (the same C code, auto-vectorized by gcc)
  * Output:  kernel n seconds GB/s GFLOP/s check
  */
 #include <stdio.h>
@@ -36,12 +37,6 @@ typedef float    elem_t;
 
 void vector_add_scalar(int n, const elem_t *a, const elem_t *b, elem_t *c);
 void vector_add_rvv(int n, const elem_t *a, const elem_t *b, elem_t *c);
-
-#ifdef AUTOVEC
-const char *SCALAR = "autovec";     /* scalar C code, auto-vectorized by gcc */
-#else
-const char *SCALAR = "scalar";      /* scalar C code, -fno-tree-vectorize    */
-#endif
 
 double now(void)
 {
@@ -74,10 +69,12 @@ int main(int argc, char **argv)
 {
 	int n = 16777216, reps = 10;
 	const char *kernel = "rvv";
+	const char *label = NULL;
 	for (int i = 1; i < argc; i++) {
 		if (strncmp(argv[i], "-n=", 3) == 0)         n = atoi(argv[i] + 3);
 		if (strncmp(argv[i], "-reps=", 6) == 0)      reps = atoi(argv[i] + 6);
 		if (strncmp(argv[i], "-kernel=", 8) == 0)    kernel = argv[i] + 8;
+		if (strncmp(argv[i], "-label=", 7) == 0)     label = argv[i] + 7;
 	}
 
 	int scalar = strcmp(kernel, "scalar") == 0;
@@ -108,7 +105,7 @@ int main(int argc, char **argv)
 	}
 
 	/* bytes: read a and b, write c; flops: one add per element */
-	printf("%s %d %.9f %.2f %.2f %s\n", scalar ? SCALAR : kernel, n, best,
+	printf("%s %d %.9f %.2f %.2f %s\n", label ? label : kernel, n, best,
 	       3.0 * n * sizeof(elem_t) / best / 1e9, 1.0 * n / best / 1e9,
 	       check(n, a, b, c) ? "OK" : "WRONG");
 	free(a); free(b); free(c);

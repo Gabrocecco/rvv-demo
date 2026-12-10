@@ -1,13 +1,14 @@
 /*
  * harness.c - timing and checking of the matrix multiplication. Do not edit.
  *
- * Usage:   ./matmul [-n=N] [-kernel=K] [-reps=R]
+ * Usage:   ./matmul [-n=N] [-kernel=K] [-reps=R] [-label=L]
  *   -n       matrix size, n x n elements (default 1024)
  *   -kernel  rvv:     matmul_rvv in matmul.c (default)
  *            scalar:  matmul_scalar in matmul.c, the reference with three loops
  *   -reps    repetitions, the best time is kept (default 1)
- *   Built with -DAUTOVEC (and without -fno-tree-vectorize) the scalar kernel is
- *   the same C code auto-vectorized by gcc, printed as "autovec".
+ *   -label   name printed in the first column instead of the kernel (default:
+ *            the kernel), e.g. -label=autovec for the scalar kernel of a build
+ *            without -fno-tree-vectorize (the same C code, auto-vectorized by gcc)
  * Output:  kernel n seconds GFLOP/s check
  */
 #include <stdio.h>
@@ -36,12 +37,6 @@ typedef float    sum_t;
 
 void matmul_scalar(int n, const elem_t *A, const elem_t *B, sum_t *C);
 void matmul_rvv(int n, const elem_t *A, const elem_t *B, sum_t *C);
-
-#ifdef AUTOVEC
-const char *SCALAR = "autovec";     /* scalar C code, auto-vectorized by gcc */
-#else
-const char *SCALAR = "scalar";      /* scalar C code, -fno-tree-vectorize    */
-#endif
 
 double now(void)
 {
@@ -94,10 +89,12 @@ int main(int argc, char **argv)
 {
 	int n = 1024, reps = 1;
 	const char *kernel = "rvv";
+	const char *label = NULL;
 	for (int i = 1; i < argc; i++) {
 		if (strncmp(argv[i], "-n=", 3) == 0)         n = atoi(argv[i] + 3);
 		if (strncmp(argv[i], "-reps=", 6) == 0)      reps = atoi(argv[i] + 6);
 		if (strncmp(argv[i], "-kernel=", 8) == 0)    kernel = argv[i] + 8;
+		if (strncmp(argv[i], "-label=", 7) == 0)     label = argv[i] + 7;
 	}
 
 	int scalar = strcmp(kernel, "scalar") == 0;
@@ -127,7 +124,7 @@ int main(int argc, char **argv)
 			best = time;
 	}
 
-	printf("%s %d %.9f %.2f %s\n", scalar ? SCALAR : kernel, n, best,
+	printf("%s %d %.9f %.2f %s\n", label ? label : kernel, n, best,
 	       2.0 * n * n * n / best / 1e9, check(n, A, B, C) ? "OK" : "WRONG");
 	free(A); free(B); free(C);
 	return 0;
