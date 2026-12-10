@@ -1,0 +1,6 @@
+bin/
+my_results/
+my_images/
+__pycache__/
+# local copy of the solutions (they are in src/ of the rvv-solutions branch)
+*/solution/

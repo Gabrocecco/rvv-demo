@@ -1,0 +1,143 @@
+# rvv-demo
+
+Commands of Lab 2 (Computer Architectures M): RISC-V Vector (RVV) intrinsics, as in the slides.
+
+## Access to Monte Cimone
+
+```bash
+# on your computer: copy the repo to your home (shared by login and nodes)
+cd && git clone https://github.com/evenieri/rvv-demo
+python3 -m venv ~/.venv-rvv-demo             # python environment for the plots (outside the repo)
+source ~/.venv-rvv-demo/bin/activate         # again in every new terminal
+pip install numpy matplotlib
+scp -P 2223 -r rvv-demo <user>@beta.dei.unibo.it:
+ssh -p 2223 <user>@beta.dei.unibo.it # ssh into login node
+
+salloc -p peak -N1 --exclusive --time=02:00:00 # request a node of Sophgo SG2044
+srun --pty bash -l
+
+# on the node (keep this shell for all the exercises)
+module load gcc-14.2.0 # load gcc compiler
+H=$(hostname -s) # mc-peak-1 | mc-peak-2
+echo $H
+```
+
+## Exercise 1: vector add
+
+```bash
+cd ~/rvv-demo/1_vector_add
+mkdir -p bin my_results
+
+# edit vector_add_rvv in src/vector_add.c for fp32, fp64 and fp16, then compile each type twice
+# (-ffast-math: gcc may reorder the float sums, as rvv does; fp16 needs zfh and zvfh)
+gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize       src/harness.c src/vector_add.c -lm -o bin/vector_add            # fp32: scalar (baseline) and rvv
+gcc -O3 -march=rv64gcv         -ffast-math -DAUTOVEC                 src/harness.c src/vector_add.c -lm -o bin/vector_add_autovec    # fp32: same scalar C code, auto-vectorized by gcc
+gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/vector_add.c -lm -o bin/vector_add_f64        # fp64
+gcc -O3 -march=rv64gcv         -ffast-math -DAUTOVEC           -DFP64 src/harness.c src/vector_add.c -lm -o bin/vector_add_f64_autovec
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/vector_add.c -lm -o bin/vector_add_f16        # fp16
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -DAUTOVEC           -DFP16 src/harness.c src/vector_add.c -lm -o bin/vector_add_f16_autovec
+
+# scalar vs autovec vs rvv for fp64, fp32, fp16, 2^12 .. 2^24 elements per vector, pinned on core 63 (last column: OK)   (~5 s)
+for t in _f64 "" _f16; do
+    for n in 4096 65536 1048576 16777216; do
+        taskset -c 63 bin/vector_add$t           -kernel=scalar -n=$n
+        taskset -c 63 bin/vector_add${t}_autovec -kernel=scalar -n=$n
+        taskset -c 63 bin/vector_add$t           -kernel=rvv    -n=$n
+    done | tee my_results/${H}_vector_add$t.txt
+done
+
+# on your computer
+cd rvv-demo/1_vector_add
+scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/1_vector_add/my_results' .
+python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and fp64 vs fp32 vs fp16
+```
+
+## Exercise 2: vector average (reduction)
+
+```bash
+cd ~/rvv-demo/2_vector_avg
+mkdir -p bin my_results
+
+# edit vector_avg_rvv in src/vector_avg.c for fp32, fp64 and fp16, then compile each type twice
+# (-ffast-math: gcc may reorder the float sums, as rvv does; fp16 needs zfh and zvfh)
+gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize       src/harness.c src/vector_avg.c -lm -o bin/vector_avg            # fp32: scalar (baseline) and rvv
+gcc -O3 -march=rv64gcv         -ffast-math -DAUTOVEC                 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_autovec    # fp32: same scalar C code, auto-vectorized by gcc
+gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f64        # fp64
+gcc -O3 -march=rv64gcv         -ffast-math -DAUTOVEC           -DFP64 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f64_autovec
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f16        # fp16
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -DAUTOVEC           -DFP16 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f16_autovec
+
+# scalar vs autovec vs rvv for fp64, fp32, fp16, 2^12 .. 2^24 elements, pinned on core 63 (last column: OK)   (~5 s)
+for t in _f64 "" _f16; do
+    for n in 4096 65536 1048576 16777216; do
+        taskset -c 63 bin/vector_avg$t           -kernel=scalar -n=$n
+        taskset -c 63 bin/vector_avg${t}_autovec -kernel=scalar -n=$n
+        taskset -c 63 bin/vector_avg$t           -kernel=rvv    -n=$n
+    done | tee my_results/${H}_vector_avg$t.txt
+done
+
+# on your computer
+cd rvv-demo/2_vector_avg
+scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/2_vector_avg/my_results' .
+python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and fp64 vs fp32 vs fp16
+```
+
+## Exercise 3: matrix-vector product (gemv)
+
+```bash
+cd ~/rvv-demo/3_gemv
+mkdir -p bin my_results
+
+# edit gemv_rvv in src/gemv.c for fp32, fp64 and fp16, then compile each type twice
+# (-ffast-math: gcc may reorder the float sums, as rvv does; fp16 needs zfh and zvfh)
+gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize       src/harness.c src/gemv.c -lm -o bin/gemv            # fp32: scalar (baseline) and rvv
+gcc -O3 -march=rv64gcv         -ffast-math -DAUTOVEC                 src/harness.c src/gemv.c -lm -o bin/gemv_autovec    # fp32: same scalar C code, auto-vectorized by gcc
+gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/gemv.c -lm -o bin/gemv_f64        # fp64
+gcc -O3 -march=rv64gcv         -ffast-math -DAUTOVEC           -DFP64 src/harness.c src/gemv.c -lm -o bin/gemv_f64_autovec
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/gemv.c -lm -o bin/gemv_f16        # fp16
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -DAUTOVEC           -DFP16 src/harness.c src/gemv.c -lm -o bin/gemv_f16_autovec
+
+# scalar vs autovec vs rvv for fp64, fp32, fp16, n x n matrix, pinned on core 63 (last column: OK)   (~5 s)
+for t in _f64 "" _f16; do
+    for n in 256 1024 2048 4096; do
+        taskset -c 63 bin/gemv$t           -kernel=scalar -n=$n
+        taskset -c 63 bin/gemv${t}_autovec -kernel=scalar -n=$n
+        taskset -c 63 bin/gemv$t           -kernel=rvv    -n=$n
+    done | tee my_results/${H}_gemv$t.txt
+done
+
+# on your computer
+cd rvv-demo/3_gemv
+scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/3_gemv/my_results' .
+python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and fp64 vs fp32 vs fp16
+```
+
+## Exercise 4: matrix multiplication, B stored by columns
+
+```bash
+cd ~/rvv-demo/4_matmul
+mkdir -p bin my_results
+
+# edit matmul_rvv in src/matmul.c for fp32, fp64 and fp16, then compile each type twice
+# (-ffast-math: gcc may reorder the float sums, as rvv does; fp16 needs zfh and zvfh)
+gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize       src/harness.c src/matmul.c -lm -o bin/matmul            # fp32: scalar (baseline) and rvv
+gcc -O3 -march=rv64gcv         -ffast-math -DAUTOVEC                 src/harness.c src/matmul.c -lm -o bin/matmul_autovec    # fp32: same scalar C code, auto-vectorized by gcc
+gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/matmul.c -lm -o bin/matmul_f64        # fp64
+gcc -O3 -march=rv64gcv         -ffast-math -DAUTOVEC           -DFP64 src/harness.c src/matmul.c -lm -o bin/matmul_f64_autovec
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/matmul.c -lm -o bin/matmul_f16        # fp16
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -DAUTOVEC           -DFP16 src/harness.c src/matmul.c -lm -o bin/matmul_f16_autovec
+
+# scalar vs autovec vs rvv for fp64, fp32, fp16, n x n matrices, pinned on core 63 (last column: OK)   (~15 s)
+for t in _f64 "" _f16; do
+    for n in 128 256 512 1024; do
+        taskset -c 63 bin/matmul$t           -kernel=scalar -n=$n
+        taskset -c 63 bin/matmul${t}_autovec -kernel=scalar -n=$n
+        taskset -c 63 bin/matmul$t           -kernel=rvv    -n=$n
+    done | tee my_results/${H}_matmul$t.txt
+done
+
+# on your computer
+cd rvv-demo/4_matmul
+scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/4_matmul/my_results' .
+python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and fp64 vs fp32 vs fp16
+```
