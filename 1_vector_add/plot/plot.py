@@ -2,7 +2,9 @@
 #     python3 plot/plot.py my_results    my_results/ -> my_images/
 #
 # Reads   <results>/<host>_vector_add_f64.txt, <host>_vector_add.txt (fp32), <host>_vector_add_f16.txt
-#         (lines of ./vector_add:  kernel n seconds ...; any set of n works)
+#         (lines of ./vector_add:  kernel n seconds ...; any set of n works). Missing files
+#         and lines that are not OK (a kernel not written yet) are skipped, so the
+#         types you have written are plotted even if the others are not.
 # Writes  <images>/<host>/vector_add_<type>_time_speedup_<host>.png   one type: scalar, autovec, rvv
 #           bars (left axis):   absolute time, grouped per n
 #           lines (right axis): speedup of autovec and rvv over scalar
@@ -42,8 +44,10 @@ def read_times(host, suffix):
     times = {}
     for line in open(path(host, suffix)):
         r = line.split()
-        if r:
+        if len(r) >= 3 and r[-1] == "OK":
             times.setdefault(r[0], {})[int(r[1])] = float(r[2])
+        elif r:
+            print(f"skipped (not OK) in {path(host, suffix)}: {line.strip()}")
     return times
 
 
@@ -109,6 +113,7 @@ def speedup(times, name):
 
 for host in HOSTS:
     found = {t: read_times(host, s) for t, s, _ in TYPES if os.path.exists(path(host, s))}
+    found = {t: times for t, times in found.items() if times}     # empty file: build failed
 
     # one image per type: scalar, autovec, rvv (as the students' plot)
     for t, times in found.items():
@@ -121,15 +126,15 @@ for host in HOSTS:
 
     # type comparison: rvv of each type, speedup over the scalar code of the same type
     vec = "rvv"
-    if len(found) > 1:
+    if sum(vec in times for times in found.values()) > 1:     # at least two types with rvv OK
         fig, ax = plt.subplots(figsize=(8, 6.6))
         bars = []                                       # per type: autovec (hatched), then the intrinsics
         for t, _, color in TYPES:
-            if t in found and "autovec" in found[t]:
+            if t in found and vec in found[t] and "autovec" in found[t]:
                 bars.append((f"autovec {t}", color, found[t]["autovec"], "//"))
             if t in found and vec in found[t]:
                 bars.append((f"{vec} {t}", color, found[t][vec]))
         curves = [(f"{vec} {t}", color, speedup(found[t], vec)) for t, _, color in TYPES
                   if t in found and vec in found[t] and "scalar" in found[t]]
-        ax2 = draw(ax, bars, curves, f"{HOSTS[host]},  " + " / ".join(t for t, _, _ in TYPES if t in found))
+        ax2 = draw(ax, bars, curves, f"{HOSTS[host]},  " + " / ".join(t for t, _, _ in TYPES if t in found and vec in found[t]))
         save(fig, ax, ax2, f"{host}/{EXERCISE}_types_{vec}_{host}.png")

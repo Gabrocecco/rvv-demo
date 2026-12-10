@@ -50,6 +50,7 @@ done
 cd rvv-demo/1_vector_add
 scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/1_vector_add/my_results' .
 python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and fp64 vs fp32 vs fp16
+# (a type not written yet prints WRONG: the plot skips its lines and shows the others)
 ```
 
 ## Exercise 2: vector average (reduction)
@@ -80,6 +81,7 @@ done
 cd rvv-demo/2_vector_avg
 scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/2_vector_avg/my_results' .
 python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and fp64 vs fp32 vs fp16
+# (a type not written yet prints WRONG: the plot skips its lines and shows the others)
 ```
 
 ## Exercise 3: matrix-vector product (gemv)
@@ -110,6 +112,7 @@ done
 cd rvv-demo/3_gemv
 scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/3_gemv/my_results' .
 python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and fp64 vs fp32 vs fp16
+# (a type not written yet prints WRONG: the plot skips its lines and shows the others)
 ```
 
 ## Exercise 4: matrix multiplication, B stored by columns
@@ -140,4 +143,5 @@ done
 cd rvv-demo/4_matmul
 scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/4_matmul/my_results' .
 python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and fp64 vs fp32 vs fp16
+# (a type not written yet prints WRONG: the plot skips its lines and shows the others)
 ```
