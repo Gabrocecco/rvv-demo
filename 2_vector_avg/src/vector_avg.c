@@ -6,7 +6,8 @@
  *
  * Write vector_avg_rvv with RVV intrinsics three times, one per element type,
  * chosen at build time (see the README): fp32 (default), fp64 (-DFP64), fp16
- * (-DFP16). n can be any value.
+ * (-DFP16). Always LMUL = 1 (m1): one vector register per operand (in fp16
+ * the fp32 sums are a pair of registers, m2, see below). n can be any value.
  *
  * Hint: keep a vector of partial sums, vsum, with one sum per element of the
  *       register. In the strip-mining loop add each chunk of a to vsum:

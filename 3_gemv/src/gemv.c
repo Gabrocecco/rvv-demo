@@ -8,7 +8,8 @@
  *
  * Write gemv_rvv with RVV intrinsics three times, one per element type, chosen
  * at build time (see the README): fp32 (default), fp64 (-DFP64), fp16
- * (-DFP16: A and x in fp16, sums and y in fp32). n can be any value.
+ * (-DFP16: A and x in fp16, sums and y in fp32). Always LMUL = 1 (m1), as in
+ * Exercise 2. n can be any value.
  *
  * Hint: for each row, the same scheme of Exercise 2 (vector_avg): a vector of
  *       partial sums, a strip-mining loop over j, one reduction at the end.
