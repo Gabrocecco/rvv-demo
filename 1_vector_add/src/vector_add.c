@@ -5,7 +5,7 @@
  * Compute c[i] = a[i] + b[i] for vectors of n elements.
  *
  * Write vector_add_rvv with RVV intrinsics three times, one per element type,
- * chosen at build time (see the README): fp32 (default), fp64 (-DFP64), fp16
+ * chosen at build time (see the README): fp64 (-DFP64), fp32 (-DFP32), fp16
  * (-DFP16). One vector register per operand (LMUL = 1, m1). n can be any
  * value: it is not a multiple of the number of elements in a register.
  *
@@ -21,8 +21,8 @@
  *       declared like any other variable; vl is a size_t:
  *           size_t vl = __riscv_vsetvl_e32m1(n - i);
  *           vfloat32m1_t va = __riscv_vle32_v_f32m1(&a[i], vl);
- *       vfloat32m1_t   fp32 elements, one register (m1)
  *       vfloat64m1_t   fp64 elements, one register (m1)
+ *       vfloat32m1_t   fp32 elements, one register (m1)
  *       vfloat16m1_t   fp16 elements, one register (m1)
  *       The type and the intrinsic go together: an intrinsic ending in _f32m1
  *       takes and returns vfloat32m1_t.
@@ -32,10 +32,12 @@
 /* element type, chosen at build time */
 #if defined(FP64)
 typedef double   elem_t;
+#elif defined(FP32)
+typedef float    elem_t;
 #elif defined(FP16)
 typedef _Float16 elem_t;
 #else
-typedef float    elem_t;
+#error "build with -DFP64, -DFP32 or -DFP16"
 #endif
 
 /* reference: one element per iteration. Do not change this function. */
@@ -45,18 +47,18 @@ void vector_add_scalar(int n, const elem_t *a, const elem_t *b, elem_t *c)
 		c[i] = a[i] + b[i];
 }
 
-#if !defined(FP64) && !defined(FP16)
+#if defined(FP64)
 
-/* Exercise 1, fp32: vector add with RVV intrinsics (e32, m1) */
-void vector_add_rvv(int n, const float *a, const float *b, float *c)
+/* Exercise 1, fp64: vector add with RVV intrinsics (e64, m1) */
+void vector_add_rvv(int n, const double *a, const double *b, double *c)
 {
 	/* your code here */
 }
 
-#elif defined(FP64)
+#elif defined(FP32)
 
-/* Exercise 1, fp64: vector add with RVV intrinsics (e64, m1) */
-void vector_add_rvv(int n, const double *a, const double *b, double *c)
+/* Exercise 1, fp32: vector add with RVV intrinsics (e32, m1) */
+void vector_add_rvv(int n, const float *a, const float *b, float *c)
 {
 	/* your code here */
 }

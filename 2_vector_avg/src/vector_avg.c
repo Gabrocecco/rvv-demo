@@ -5,7 +5,7 @@
  * Compute the average of a vector of n elements: (a[0] + ... + a[n-1]) / n.
  *
  * Write vector_avg_rvv with RVV intrinsics three times, one per element type,
- * chosen at build time (see the README): fp32 (default), fp64 (-DFP64), fp16
+ * chosen at build time (see the README): fp64 (-DFP64), fp32 (-DFP32), fp16
  * (-DFP16). Always LMUL = 1 (m1): one vector register per operand (in fp16
  * the fp32 sums are a pair of registers, m2, see below). n can be any value.
  *
@@ -28,7 +28,7 @@
  *       __riscv_vfwadd_wv_f32m2_tu          vsum (fp32, m2) += va (fp16, m1)
  *       __riscv_vfredusum_vs_f32m2_f32m1    reduction of the m2 group
  *
- * Types: as in Exercise 1 (vfloat32m1_t, vfloat64m1_t, vfloat16m1_t; vl is a
+ * Types: as in Exercise 1 (vfloat64m1_t, vfloat32m1_t, vfloat16m1_t; vl is a
  *       size_t). vsum has the type of the data, filled with zeros once, with
  *       the number of elements of a whole register:
  *           size_t vlmax = __riscv_vsetvlmax_e32m1();
@@ -46,12 +46,14 @@
 #if defined(FP64)
 typedef double   elem_t;
 typedef double   sum_t;
+#elif defined(FP32)
+typedef float    elem_t;
+typedef float    sum_t;
 #elif defined(FP16)
 typedef _Float16 elem_t;
 typedef float    sum_t;                         /* fp16 data, fp32 sums */
 #else
-typedef float    elem_t;
-typedef float    sum_t;
+#error "build with -DFP64, -DFP32 or -DFP16"
 #endif
 
 /* reference: one element per iteration. Do not change this function. */
@@ -63,19 +65,19 @@ sum_t vector_avg_scalar(int n, const elem_t *a)
 	return sum / n;
 }
 
-#if !defined(FP64) && !defined(FP16)
+#if defined(FP64)
 
-/* Exercise 2, fp32: vector average with RVV intrinsics (e32, m1) */
-float vector_avg_rvv(int n, const float *a)
+/* Exercise 2, fp64: vector average with RVV intrinsics (e64, m1) */
+double vector_avg_rvv(int n, const double *a)
 {
 	/* your code here */
 	return 0;
 }
 
-#elif defined(FP64)
+#elif defined(FP32)
 
-/* Exercise 2, fp64: vector average with RVV intrinsics (e64, m1) */
-double vector_avg_rvv(int n, const double *a)
+/* Exercise 2, fp32: vector average with RVV intrinsics (e32, m1) */
+float vector_avg_rvv(int n, const float *a)
 {
 	/* your code here */
 	return 0;

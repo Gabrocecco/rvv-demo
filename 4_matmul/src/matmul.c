@@ -9,7 +9,7 @@
  * read at consecutive addresses (k = 0, 1, 2, ...).
  *
  * Write matmul_rvv with RVV intrinsics three times, one per element type,
- * chosen at build time (see the README): fp32 (default), fp64 (-DFP64), fp16
+ * chosen at build time (see the README): fp64 (-DFP64), fp32 (-DFP32), fp16
  * (-DFP16: A and B in fp16, sums and C in fp32). Always LMUL = 1 (m1), as in
  * Exercise 2. n can be any value.
  *
@@ -19,8 +19,8 @@
  *       as in Exercise 3.
  *
  * Types: as in Exercise 3:
- *       fp32  va, vb, vsum: vfloat32m1_t
  *       fp64  va, vb, vsum: vfloat64m1_t
+ *       fp32  va, vb, vsum: vfloat32m1_t
  *       fp16  va, vb: vfloat16m1_t; vsum: vfloat32m2_t; reduction start value
  *             and result: vfloat32m1_t
  */
@@ -30,12 +30,14 @@
 #if defined(FP64)
 typedef double   elem_t;
 typedef double   sum_t;
+#elif defined(FP32)
+typedef float    elem_t;
+typedef float    sum_t;
 #elif defined(FP16)
 typedef _Float16 elem_t;
 typedef float    sum_t;                         /* fp16 data, fp32 sums */
 #else
-typedef float    elem_t;
-typedef float    sum_t;
+#error "build with -DFP64, -DFP32 or -DFP16"
 #endif
 
 /* reference: i, j, k. Do not change this function. */
@@ -50,18 +52,18 @@ void matmul_scalar(int n, const elem_t *A, const elem_t *B, sum_t *C)
 		}
 }
 
-#if !defined(FP64) && !defined(FP16)
+#if defined(FP64)
 
-/* Exercise 4, fp32: matrix multiplication with RVV intrinsics (e32, m1) */
-void matmul_rvv(int n, const float *A, const float *B, float *C)
+/* Exercise 4, fp64: matrix multiplication with RVV intrinsics (e64, m1) */
+void matmul_rvv(int n, const double *A, const double *B, double *C)
 {
 	/* your code here */
 }
 
-#elif defined(FP64)
+#elif defined(FP32)
 
-/* Exercise 4, fp64: matrix multiplication with RVV intrinsics (e64, m1) */
-void matmul_rvv(int n, const double *A, const double *B, double *C)
+/* Exercise 4, fp32: matrix multiplication with RVV intrinsics (e32, m1) */
+void matmul_rvv(int n, const float *A, const float *B, float *C)
 {
 	/* your code here */
 }
