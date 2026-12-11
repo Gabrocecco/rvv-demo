@@ -46,6 +46,9 @@ for t in _f64 "" _f16; do
     done | tee my_results/${H}_vector_add$t.txt
 done
 
+# or the same as one job (instead of salloc and the commands above), from the login node:
+cd ~/rvv-demo/1_vector_add && sbatch run.sh   # log in slurm-<jobid>.out, wait with squeue -u $USER
+
 # on your computer
 cd rvv-demo/1_vector_add
 scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/1_vector_add/my_results' .
@@ -76,6 +79,9 @@ for t in _f64 "" _f16; do
         taskset -c 63 bin/vector_avg$t           -kernel=rvv    -n=$n
     done | tee my_results/${H}_vector_avg$t.txt
 done
+
+# or the same as one job (instead of salloc and the commands above), from the login node:
+cd ~/rvv-demo/2_vector_avg && sbatch run.sh   # log in slurm-<jobid>.out, wait with squeue -u $USER
 
 # on your computer
 cd rvv-demo/2_vector_avg
@@ -108,6 +114,9 @@ for t in _f64 "" _f16; do
     done | tee my_results/${H}_gemv$t.txt
 done
 
+# or the same as one job (instead of salloc and the commands above), from the login node:
+cd ~/rvv-demo/3_gemv && sbatch run.sh         # log in slurm-<jobid>.out, wait with squeue -u $USER
+
 # on your computer
 cd rvv-demo/3_gemv
 scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/3_gemv/my_results' .
@@ -138,6 +147,9 @@ for t in _f64 "" _f16; do
         taskset -c 63 bin/matmul$t           -kernel=rvv    -n=$n
     done | tee my_results/${H}_matmul$t.txt
 done
+
+# or the same as one job (instead of salloc and the commands above), from the login node:
+cd ~/rvv-demo/4_matmul && sbatch run.sh       # log in slurm-<jobid>.out, wait with squeue -u $USER
 
 # on your computer
 cd rvv-demo/4_matmul
