@@ -27,6 +27,18 @@
  *       __riscv_vsetvl_e16m1                vl of the fp16 data (m1)
  *       __riscv_vfwadd_wv_f32m2_tu          vsum (fp32, m2) += va (fp16, m1)
  *       __riscv_vfredusum_vs_f32m2_f32m1    reduction of the m2 group
+ *
+ * Types: as in Exercise 1 (vfloat32m1_t, vfloat64m1_t, vfloat16m1_t; vl is a
+ *       size_t). vsum has the type of the data, filled with zeros once, with
+ *       the number of elements of a whole register:
+ *           size_t vlmax = __riscv_vsetvlmax_e32m1();
+ *           vfloat32m1_t vsum = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);
+ *       fp16: the data are vfloat16m1_t, the partial sums are fp32 in a group
+ *       of 2 registers, the reduction start value and result one register:
+ *       vfloat16m1_t   va, the fp16 data (m1)
+ *       vfloat32m2_t   vsum, the fp32 partial sums (m2), vlmax from
+ *                      __riscv_vsetvlmax_e32m2()
+ *       vfloat32m1_t   start value (zeros) and result of the reduction
  */
 #include <riscv_vector.h>
 

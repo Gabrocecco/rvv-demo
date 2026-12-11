@@ -18,6 +18,12 @@
  *       fp64: the same with 64 in place of 32 (e64, m1).
  *       fp16: as in Exercise 2, fp16 data with m1, fp32 sums with m2:
  *       __riscv_vfwmacc_vv_f32m2_tu  vsum (fp32, m2) += va * vx (fp16, m1)
+ *
+ * Types: as in Exercise 2:
+ *       fp32  va, vx, vsum: vfloat32m1_t
+ *       fp64  va, vx, vsum: vfloat64m1_t
+ *       fp16  va, vx: vfloat16m1_t; vsum: vfloat32m2_t; reduction start value
+ *             and result: vfloat32m1_t
  */
 #include <riscv_vector.h>
 

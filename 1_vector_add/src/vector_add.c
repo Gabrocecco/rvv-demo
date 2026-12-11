@@ -16,6 +16,16 @@
  *       __riscv_vse32_v_f32m1    store vl floats
  *       fp64, fp16: the same intrinsics with 64 or 16 in place of 32 (e64 and
  *       f64, e16 and f16), VLEN / 64 or VLEN / 16 elements per register.
+ *
+ * Types: a vector register is a C variable of type v<type><bits><LMUL>_t,
+ *       declared like any other variable; vl is a size_t:
+ *           size_t vl = __riscv_vsetvl_e32m1(n - i);
+ *           vfloat32m1_t va = __riscv_vle32_v_f32m1(&a[i], vl);
+ *       vfloat32m1_t   fp32 elements, one register (m1)
+ *       vfloat64m1_t   fp64 elements, one register (m1)
+ *       vfloat16m1_t   fp16 elements, one register (m1)
+ *       The type and the intrinsic go together: an intrinsic ending in _f32m1
+ *       takes and returns vfloat32m1_t.
  */
 #include <riscv_vector.h>
 
