@@ -1,14 +1,15 @@
 # Run locally, from the 4_matmul folder:
-#     python3 plot/plot.py my_results    my_results/ -> my_images/
+#     python3 plot/plot.py               our results: results_solution/ -> images_solution/
+#     python3 plot/plot.py my_results    your results: my_results/ -> my_images/
 #
 # Reads   <results>/<host>_matmul_f64.txt, <host>_matmul.txt (fp32), <host>_matmul_f16.txt
 #         (lines of ./matmul:  kernel n seconds ...; any set of n works). Missing files
 #         and lines that are not OK (a kernel not written yet) are skipped, so the
 #         types you have written are plotted even if the others are not.
-# Writes  <images>/<host>/matmul_<type>_time_speedup_<host>.png   one type: scalar, autovec, rvv
+# Writes  <images>/<host>/matmul_<type>_time_speedup_<host>.png   one type: scalar, autovec, rvv (or sve)
 #           bars (left axis):   absolute time, grouped per n
 #           lines (right axis): speedup of autovec and rvv over scalar
-#         <images>/<host>/matmul_types_rvv_<host>.png             fp64 vs fp32 vs fp16:
+#         <images>/<host>/matmul_types_<rvv|sve>_<host>.png            fp64 vs fp32 vs fp16:
 #           bars:  time of autovec (hatched) and rvv per type
 #           lines: speedup of rvv over the scalar code of the same type
 import os
@@ -19,18 +20,21 @@ EXERCISE = "matmul"
 BENCHMARK = "Matrix multiplication  C = A B  (B by columns)" # first line of the title
 XLABEL = "matrix size n (n x n)"
 
-RESULTS = sys.argv[1] if len(sys.argv) > 1 else "my_results"
+RESULTS = sys.argv[1] if len(sys.argv) > 1 else "results_solution"
 IMAGES = RESULTS.rstrip("/").replace("results", "images")
 DPI = int(os.environ.get("DPI", 600))
 
 HOSTS = {"mc-peak-2": "Sophgo SG2044 (XuanTie C920)",
-         "mc-peak-1": "Sophgo SG2044 (XuanTie C920)"}
+         "mc-peak-1": "Sophgo SG2044 (XuanTie C920)",
+         "a64fx":     "Fujitsu A64FX",                           # our results only (SVE)
+         "tau-1":     "NVIDIA Grace Superchip (Neoverse V2)"}    # our results only (SVE)
 TYPES = [("f64", "_f64", "tab:purple"),                 # (type, file suffix, color in the type comparison)
          ("f32", "", "tab:blue"),
          ("f16", "_f16", "tab:green")]
 KERNELS = [("scalar", "scalar", "tab:gray"),             # C code, -fno-tree-vectorize (baseline)
            ("autovec", "autovec", "tab:orange"),         # same C code, auto-vectorized by gcc
-           ("rvv", "RVV intrinsics", "tab:blue")]
+           ("rvv", "RVV intrinsics", "tab:blue"),         # SG2044
+           ("sve", "SVE intrinsics", "tab:blue")]         # Grace, A64FX (our results)
 
 plt.rcParams.update({"font.size": 13, "axes.labelsize": 14, "xtick.labelsize": 13, "ytick.labelsize": 13})
 
@@ -124,9 +128,9 @@ for host in HOSTS:
         ax2 = draw(ax, bars, curves, f"{HOSTS[host]},  {t}")
         save(fig, ax, ax2, f"{host}/{EXERCISE}_{t}_time_speedup_{host}.png")
 
-    # type comparison: rvv of each type, speedup over the scalar code of the same type
-    vec = "rvv"
-    if sum(vec in times for times in found.values()) > 1:     # at least two types with rvv OK
+    # type comparison: vector intrinsics of each type, speedup over the scalar code of the same type
+    vec = "sve" if any("sve" in times for times in found.values()) else "rvv"
+    if sum(vec in times for times in found.values()) > 1:     # at least two types with it OK
         fig, ax = plt.subplots(figsize=(8, 6.6))
         bars = []                                       # per type: autovec (hatched), then the intrinsics
         for t, _, color in TYPES:
