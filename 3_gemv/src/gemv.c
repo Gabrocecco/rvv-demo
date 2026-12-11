@@ -7,7 +7,7 @@
  * Every y[i] is the dot product of row i of A with x.
  *
  * Write gemv_rvv with RVV intrinsics three times, one per element type, chosen
- * at build time (see the README): fp32 (default), fp64 (-DFP64), fp16
+ * at build time (see the README): fp64 (-DFP64), fp32 (-DFP32), fp16
  * (-DFP16: A and x in fp16, sums and y in fp32). Always LMUL = 1 (m1), as in
  * Exercise 2. n can be any value.
  *
@@ -20,8 +20,8 @@
  *       __riscv_vfwmacc_vv_f32m2_tu  vsum (fp32, m2) += va * vx (fp16, m1)
  *
  * Types: as in Exercise 2:
- *       fp32  va, vx, vsum: vfloat32m1_t
  *       fp64  va, vx, vsum: vfloat64m1_t
+ *       fp32  va, vx, vsum: vfloat32m1_t
  *       fp16  va, vx: vfloat16m1_t; vsum: vfloat32m2_t; reduction start value
  *             and result: vfloat32m1_t
  */
@@ -31,12 +31,14 @@
 #if defined(FP64)
 typedef double   elem_t;
 typedef double   sum_t;
+#elif defined(FP32)
+typedef float    elem_t;
+typedef float    sum_t;
 #elif defined(FP16)
 typedef _Float16 elem_t;
 typedef float    sum_t;                         /* fp16 data, fp32 sums */
 #else
-typedef float    elem_t;
-typedef float    sum_t;
+#error "build with -DFP64, -DFP32 or -DFP16"
 #endif
 
 /* reference: one row at a time, one element per iteration. Do not change this function. */
@@ -50,36 +52,7 @@ void gemv_scalar(int n, const elem_t *A, const elem_t *x, sum_t *y)
 	}
 }
 
-#if !defined(FP64) && !defined(FP16)
-
-/* Exercise 3, fp32: matrix-vector product with RVV intrinsics (e32, m1) */
-/* solution: for each row, the dot product with x as in Exercise 2
- * (partial sums in one register, one reduction per row). */
-void gemv_rvv(int n, const float *A, const float *x, float *y)
-{
-	size_t vlmax = __riscv_vsetvlmax_e32m1();
-	vfloat32m1_t vzero = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);
-
-	for (int i = 0; i < n; i++) {
-		vfloat32m1_t vsum = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);   /* partial sums of row i */
-
-		const float *a = &A[i*n];                 /* row i of A */
-		const float *xp = x;                      /* x, from element 0 */
-		size_t vl;
-		for (size_t left = n; left > 0; left -= vl, a += vl, xp += vl) {   /* left: elements still to do */
-			vl = __riscv_vsetvl_e32m1(left);
-			vfloat32m1_t va = __riscv_vle32_v_f32m1(a, vl);
-			vfloat32m1_t vx = __riscv_vle32_v_f32m1(xp, vl);
-			vsum = __riscv_vfmacc_vv_f32m1_tu(vsum, va, vx, vl);        /* vsum += va * vx */
-		}
-
-		/* reduction: y[i] = vsum[0] + ... + vsum[vlmax-1] */
-		vfloat32m1_t vtotal = __riscv_vfredusum_vs_f32m1_f32m1(vsum, vzero, vlmax);
-		y[i] = __riscv_vfmv_f_s_f32m1_f32(vtotal);
-	}
-}
-
-#elif defined(FP64)
+#if defined(FP64)
 
 /* Exercise 3, fp64: matrix-vector product with RVV intrinsics (e64, m1) */
 /* solution: for each row, the dot product with x as in Exercise 2
@@ -105,6 +78,35 @@ void gemv_rvv(int n, const double *A, const double *x, double *y)
 		/* reduction: y[i] = vsum[0] + ... + vsum[vlmax-1] */
 		vfloat64m1_t vtotal = __riscv_vfredusum_vs_f64m1_f64m1(vsum, vzero, vlmax);
 		y[i] = __riscv_vfmv_f_s_f64m1_f64(vtotal);
+	}
+}
+
+#elif defined(FP32)
+
+/* Exercise 3, fp32: matrix-vector product with RVV intrinsics (e32, m1) */
+/* solution: for each row, the dot product with x as in Exercise 2
+ * (partial sums in one register, one reduction per row). */
+void gemv_rvv(int n, const float *A, const float *x, float *y)
+{
+	size_t vlmax = __riscv_vsetvlmax_e32m1();
+	vfloat32m1_t vzero = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);
+
+	for (int i = 0; i < n; i++) {
+		vfloat32m1_t vsum = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);   /* partial sums of row i */
+
+		const float *a = &A[i*n];                 /* row i of A */
+		const float *xp = x;                      /* x, from element 0 */
+		size_t vl;
+		for (size_t left = n; left > 0; left -= vl, a += vl, xp += vl) {   /* left: elements still to do */
+			vl = __riscv_vsetvl_e32m1(left);
+			vfloat32m1_t va = __riscv_vle32_v_f32m1(a, vl);
+			vfloat32m1_t vx = __riscv_vle32_v_f32m1(xp, vl);
+			vsum = __riscv_vfmacc_vv_f32m1_tu(vsum, va, vx, vl);        /* vsum += va * vx */
+		}
+
+		/* reduction: y[i] = vsum[0] + ... + vsum[vlmax-1] */
+		vfloat32m1_t vtotal = __riscv_vfredusum_vs_f32m1_f32m1(vsum, vzero, vlmax);
+		y[i] = __riscv_vfmv_f_s_f32m1_f32(vtotal);
 	}
 }
 

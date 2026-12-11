@@ -28,13 +28,13 @@ echo $H
 cd ~/rvv-demo/1_vector_add
 mkdir -p bin my_results
 
-# edit vector_add_rvv in src/vector_add.c for fp32, fp64 and fp16, then compile each type twice
+# edit vector_add_rvv in src/vector_add.c for fp64, fp32 and fp16, then compile each type twice
 # (-ffast-math: gcc may reorder the float sums, as rvv does; fp16 needs zfh and zvfh)
-gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize       src/harness.c src/vector_add.c -lm -o bin/vector_add            # fp32: scalar (baseline) and rvv
-gcc -O3 -march=rv64gcv         -ffast-math                           src/harness.c src/vector_add.c -lm -o bin/vector_add_autovec    # fp32: same scalar C code, auto-vectorized by gcc
-gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/vector_add.c -lm -o bin/vector_add_f64        # fp64
-gcc -O3 -march=rv64gcv         -ffast-math                     -DFP64 src/harness.c src/vector_add.c -lm -o bin/vector_add_f64_autovec
-gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/vector_add.c -lm -o bin/vector_add_f16        # fp16
+gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/vector_add.c -lm -o bin/vector_add_f64             # fp64: scalar (baseline) and rvv
+gcc -O3 -march=rv64gcv          -ffast-math                     -DFP64 src/harness.c src/vector_add.c -lm -o bin/vector_add_f64_autovec     # fp64: same scalar C code, auto-vectorized by gcc
+gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP32 src/harness.c src/vector_add.c -lm -o bin/vector_add                 # fp32
+gcc -O3 -march=rv64gcv          -ffast-math                     -DFP32 src/harness.c src/vector_add.c -lm -o bin/vector_add_autovec
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/vector_add.c -lm -o bin/vector_add_f16            # fp16
 gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math                     -DFP16 src/harness.c src/vector_add.c -lm -o bin/vector_add_f16_autovec
 
 # scalar vs autovec vs rvv for fp64, fp32, fp16, 2^12 .. 2^24 elements per vector, pinned on core 63 (last column: OK)   (~10 s)
@@ -59,13 +59,13 @@ python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and
 cd ~/rvv-demo/2_vector_avg
 mkdir -p bin my_results
 
-# edit vector_avg_rvv in src/vector_avg.c for fp32, fp64 and fp16, then compile each type twice
+# edit vector_avg_rvv in src/vector_avg.c for fp64, fp32 and fp16, then compile each type twice
 # (-ffast-math: gcc may reorder the float sums, as rvv does; fp16 needs zfh and zvfh)
-gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize       src/harness.c src/vector_avg.c -lm -o bin/vector_avg            # fp32: scalar (baseline) and rvv
-gcc -O3 -march=rv64gcv         -ffast-math                           src/harness.c src/vector_avg.c -lm -o bin/vector_avg_autovec    # fp32: same scalar C code, auto-vectorized by gcc
-gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f64        # fp64
-gcc -O3 -march=rv64gcv         -ffast-math                     -DFP64 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f64_autovec
-gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f16        # fp16
+gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f64             # fp64: scalar (baseline) and rvv
+gcc -O3 -march=rv64gcv          -ffast-math                     -DFP64 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f64_autovec     # fp64: same scalar C code, auto-vectorized by gcc
+gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP32 src/harness.c src/vector_avg.c -lm -o bin/vector_avg                 # fp32
+gcc -O3 -march=rv64gcv          -ffast-math                     -DFP32 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_autovec
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f16            # fp16
 gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math                     -DFP16 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f16_autovec
 
 # scalar vs autovec vs rvv for fp64, fp32, fp16, 2^12 .. 2^24 elements, pinned on core 63 (last column: OK)   (~5 s)
@@ -90,13 +90,13 @@ python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and
 cd ~/rvv-demo/3_gemv
 mkdir -p bin my_results
 
-# edit gemv_rvv in src/gemv.c for fp32, fp64 and fp16, then compile each type twice
+# edit gemv_rvv in src/gemv.c for fp64, fp32 and fp16, then compile each type twice
 # (-ffast-math: gcc may reorder the float sums, as rvv does; fp16 needs zfh and zvfh)
-gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize       src/harness.c src/gemv.c -lm -o bin/gemv            # fp32: scalar (baseline) and rvv
-gcc -O3 -march=rv64gcv         -ffast-math                           src/harness.c src/gemv.c -lm -o bin/gemv_autovec    # fp32: same scalar C code, auto-vectorized by gcc
-gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/gemv.c -lm -o bin/gemv_f64        # fp64
-gcc -O3 -march=rv64gcv         -ffast-math                     -DFP64 src/harness.c src/gemv.c -lm -o bin/gemv_f64_autovec
-gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/gemv.c -lm -o bin/gemv_f16        # fp16
+gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/gemv.c -lm -o bin/gemv_f64             # fp64: scalar (baseline) and rvv
+gcc -O3 -march=rv64gcv          -ffast-math                     -DFP64 src/harness.c src/gemv.c -lm -o bin/gemv_f64_autovec     # fp64: same scalar C code, auto-vectorized by gcc
+gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP32 src/harness.c src/gemv.c -lm -o bin/gemv                 # fp32
+gcc -O3 -march=rv64gcv          -ffast-math                     -DFP32 src/harness.c src/gemv.c -lm -o bin/gemv_autovec
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/gemv.c -lm -o bin/gemv_f16            # fp16
 gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math                     -DFP16 src/harness.c src/gemv.c -lm -o bin/gemv_f16_autovec
 
 # scalar vs autovec vs rvv for fp64, fp32, fp16, n x n matrix, pinned on core 63 (last column: OK)   (~5 s)
@@ -121,13 +121,13 @@ python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and
 cd ~/rvv-demo/4_matmul
 mkdir -p bin my_results
 
-# edit matmul_rvv in src/matmul.c for fp32, fp64 and fp16, then compile each type twice
+# edit matmul_rvv in src/matmul.c for fp64, fp32 and fp16, then compile each type twice
 # (-ffast-math: gcc may reorder the float sums, as rvv does; fp16 needs zfh and zvfh)
-gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize       src/harness.c src/matmul.c -lm -o bin/matmul            # fp32: scalar (baseline) and rvv
-gcc -O3 -march=rv64gcv         -ffast-math                           src/harness.c src/matmul.c -lm -o bin/matmul_autovec    # fp32: same scalar C code, auto-vectorized by gcc
-gcc -O3 -march=rv64gcv         -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/matmul.c -lm -o bin/matmul_f64        # fp64
-gcc -O3 -march=rv64gcv         -ffast-math                     -DFP64 src/harness.c src/matmul.c -lm -o bin/matmul_f64_autovec
-gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/matmul.c -lm -o bin/matmul_f16        # fp16
+gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/matmul.c -lm -o bin/matmul_f64             # fp64: scalar (baseline) and rvv
+gcc -O3 -march=rv64gcv          -ffast-math                     -DFP64 src/harness.c src/matmul.c -lm -o bin/matmul_f64_autovec     # fp64: same scalar C code, auto-vectorized by gcc
+gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP32 src/harness.c src/matmul.c -lm -o bin/matmul                 # fp32
+gcc -O3 -march=rv64gcv          -ffast-math                     -DFP32 src/harness.c src/matmul.c -lm -o bin/matmul_autovec
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/matmul.c -lm -o bin/matmul_f16            # fp16
 gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math                     -DFP16 src/harness.c src/matmul.c -lm -o bin/matmul_f16_autovec
 
 # scalar vs autovec vs rvv for fp64, fp32, fp16, n x n matrices, pinned on core 63 (last column: OK)   (~10 s)
