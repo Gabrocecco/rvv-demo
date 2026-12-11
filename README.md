@@ -48,6 +48,8 @@ done
 
 # or the same as one job (instead of salloc and the commands above), from the login node:
 cd ~/rvv-demo/1_vector_add && sbatch run.sh   # log in slurm-<jobid>.out, wait with squeue -u $USER
+tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
+cat slurm-<jobid>.out                         # when it is done
 
 # on your computer
 cd rvv-demo/1_vector_add
@@ -82,6 +84,8 @@ done
 
 # or the same as one job (instead of salloc and the commands above), from the login node:
 cd ~/rvv-demo/2_vector_avg && sbatch run.sh   # log in slurm-<jobid>.out, wait with squeue -u $USER
+tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
+cat slurm-<jobid>.out                         # when it is done
 
 # on your computer
 cd rvv-demo/2_vector_avg
@@ -116,6 +120,8 @@ done
 
 # or the same as one job (instead of salloc and the commands above), from the login node:
 cd ~/rvv-demo/3_gemv && sbatch run.sh         # log in slurm-<jobid>.out, wait with squeue -u $USER
+tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
+cat slurm-<jobid>.out                         # when it is done
 
 # on your computer
 cd rvv-demo/3_gemv
@@ -150,6 +156,8 @@ done
 
 # or the same as one job (instead of salloc and the commands above), from the login node:
 cd ~/rvv-demo/4_matmul && sbatch run.sh       # log in slurm-<jobid>.out, wait with squeue -u $USER
+tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
+cat slurm-<jobid>.out                         # when it is done
 
 # on your computer
 cd rvv-demo/4_matmul
