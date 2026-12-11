@@ -17,6 +17,12 @@
  *       partial sums, a strip-mining loop over k with
  *       __riscv_vfmacc_vv_f32m1_tu, one reduction at the end. fp64 and fp16
  *       as in Exercise 3.
+ *
+ * Types: as in Exercise 3:
+ *       fp32  va, vb, vsum: vfloat32m1_t
+ *       fp64  va, vb, vsum: vfloat64m1_t
+ *       fp16  va, vb: vfloat16m1_t; vsum: vfloat32m2_t; reduction start value
+ *             and result: vfloat32m1_t
  */
 #include <riscv_vector.h>
 
