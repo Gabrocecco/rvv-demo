@@ -6,7 +6,7 @@ Commands of Lab 2 (Computer Architectures M): RISC-V Vector (RVV) intrinsics, as
 
 ```bash
 # on your computer: copy the repo to your home (shared by login and nodes)
-cd && git clone https://github.com/evenieri/rvv-demo
+cd && git clone https://github.com/Gabrocecco/rvv-demo
 python3 -m venv ~/.venv-rvv-demo             # python environment for the plots (outside the repo)
 source ~/.venv-rvv-demo/bin/activate         # again in every new terminal
 pip install numpy matplotlib
