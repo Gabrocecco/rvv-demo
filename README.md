@@ -11,24 +11,30 @@ python3 -m venv ~/.venv-rvv-demo             # python environment for the plots 
 source ~/.venv-rvv-demo/bin/activate         # again in every new terminal
 pip install numpy matplotlib
 scp -P 2223 -r rvv-demo <user>@beta.dei.unibo.it:
-ssh -p 2223 <user>@beta.dei.unibo.it # ssh into login node
+ssh -p 2223 <user>@beta.dei.unibo.it         # ssh into the login node
 
-salloc -p peak -N1 --exclusive --time=02:00:00 # request a node of Sophgo SG2044
-srun --pty bash -l
-
-# on the node (keep this shell for all the exercises)
-module load gcc-14.2.0 # load gcc compiler
-H=$(hostname -s) # mc-peak-1 | mc-peak-2
-echo $H
+# on the login node: every run is a Slurm job on a Sophgo SG2044 node (mc-peak-1 | mc-peak-2)
+cd ~/rvv-demo/0_hello_world
+cat run.sh                                   # job script: #SBATCH options, compile and run src/hello.c, node info
+sbatch run.sh                                # submit the job, prints the <jobid>
+squeue -u $USER                              # job state: PD pending, R running, gone when done
+cat slurm-<jobid>.out                        # Hello world from mc-peak-1, then cores, caches, NUMA, memory
 ```
 
 ## Exercise 1: vector add
 
 ```bash
-cd ~/rvv-demo/1_vector_add
+# edit vector_add_rvv in src/vector_add.c for fp64, fp32 and fp16, then on the login node submit run.sh
+cd ~/rvv-demo/1_vector_add && sbatch run.sh   # log in slurm-<jobid>.out, wait with squeue -u $USER
+tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
+cat slurm-<jobid>.out                         # when it is done
+
+# what run.sh executes on the node
+module load gcc-14.2.0
+H=$(hostname -s)                            # mc-peak-1 | mc-peak-2, prefix of the result files
 mkdir -p bin my_results
 
-# edit vector_add_rvv in src/vector_add.c for fp64, fp32 and fp16, then compile each type twice
+# compile each type twice
 # (-ffast-math: gcc may reorder the float sums, as rvv does; fp16 needs zfh and zvfh)
 gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/vector_add.c -lm -o bin/vector_add_f64             # fp64: scalar (baseline) and rvv
 gcc -O3 -march=rv64gcv          -ffast-math                     -DFP64 src/harness.c src/vector_add.c -lm -o bin/vector_add_f64_autovec     # fp64: same scalar C code, auto-vectorized by gcc
@@ -46,11 +52,6 @@ for t in _f64 "" _f16; do
     done | tee my_results/${H}_vector_add$t.txt
 done
 
-# or the same as one job (instead of salloc and the commands above), from the login node:
-cd ~/rvv-demo/1_vector_add && sbatch run.sh   # log in slurm-<jobid>.out, wait with squeue -u $USER
-tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
-cat slurm-<jobid>.out                         # when it is done
-
 # on your computer
 cd rvv-demo/1_vector_add
 scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/1_vector_add/my_results' .
@@ -61,10 +62,17 @@ python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and
 ## Exercise 2: vector average (reduction)
 
 ```bash
-cd ~/rvv-demo/2_vector_avg
+# edit vector_avg_rvv in src/vector_avg.c for fp64, fp32 and fp16, then on the login node submit run.sh
+cd ~/rvv-demo/2_vector_avg && sbatch run.sh   # log in slurm-<jobid>.out, wait with squeue -u $USER
+tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
+cat slurm-<jobid>.out                         # when it is done
+
+# what run.sh executes on the node
+module load gcc-14.2.0
+H=$(hostname -s)                            # mc-peak-1 | mc-peak-2, prefix of the result files
 mkdir -p bin my_results
 
-# edit vector_avg_rvv in src/vector_avg.c for fp64, fp32 and fp16, then compile each type twice
+# compile each type twice
 # (-ffast-math: gcc may reorder the float sums, as rvv does; fp16 needs zfh and zvfh)
 gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f64             # fp64: scalar (baseline) and rvv
 gcc -O3 -march=rv64gcv          -ffast-math                     -DFP64 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f64_autovec     # fp64: same scalar C code, auto-vectorized by gcc
@@ -82,11 +90,6 @@ for t in _f64 "" _f16; do
     done | tee my_results/${H}_vector_avg$t.txt
 done
 
-# or the same as one job (instead of salloc and the commands above), from the login node:
-cd ~/rvv-demo/2_vector_avg && sbatch run.sh   # log in slurm-<jobid>.out, wait with squeue -u $USER
-tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
-cat slurm-<jobid>.out                         # when it is done
-
 # on your computer
 cd rvv-demo/2_vector_avg
 scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/2_vector_avg/my_results' .
@@ -97,10 +100,17 @@ python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and
 ## Exercise 3: matrix-vector product (gemv)
 
 ```bash
-cd ~/rvv-demo/3_gemv
+# edit gemv_rvv in src/gemv.c for fp64, fp32 and fp16, then on the login node submit run.sh
+cd ~/rvv-demo/3_gemv && sbatch run.sh         # log in slurm-<jobid>.out, wait with squeue -u $USER
+tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
+cat slurm-<jobid>.out                         # when it is done
+
+# what run.sh executes on the node
+module load gcc-14.2.0
+H=$(hostname -s)                            # mc-peak-1 | mc-peak-2, prefix of the result files
 mkdir -p bin my_results
 
-# edit gemv_rvv in src/gemv.c for fp64, fp32 and fp16, then compile each type twice
+# compile each type twice
 # (-ffast-math: gcc may reorder the float sums, as rvv does; fp16 needs zfh and zvfh)
 gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/gemv.c -lm -o bin/gemv_f64             # fp64: scalar (baseline) and rvv
 gcc -O3 -march=rv64gcv          -ffast-math                     -DFP64 src/harness.c src/gemv.c -lm -o bin/gemv_f64_autovec     # fp64: same scalar C code, auto-vectorized by gcc
@@ -118,11 +128,6 @@ for t in _f64 "" _f16; do
     done | tee my_results/${H}_gemv$t.txt
 done
 
-# or the same as one job (instead of salloc and the commands above), from the login node:
-cd ~/rvv-demo/3_gemv && sbatch run.sh         # log in slurm-<jobid>.out, wait with squeue -u $USER
-tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
-cat slurm-<jobid>.out                         # when it is done
-
 # on your computer
 cd rvv-demo/3_gemv
 scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/3_gemv/my_results' .
@@ -133,10 +138,17 @@ python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and
 ## Exercise 4: matrix multiplication, B stored by columns
 
 ```bash
-cd ~/rvv-demo/4_matmul
+# edit matmul_rvv in src/matmul.c for fp64, fp32 and fp16, then on the login node submit run.sh
+cd ~/rvv-demo/4_matmul && sbatch run.sh       # log in slurm-<jobid>.out, wait with squeue -u $USER
+tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
+cat slurm-<jobid>.out                         # when it is done
+
+# what run.sh executes on the node
+module load gcc-14.2.0
+H=$(hostname -s)                            # mc-peak-1 | mc-peak-2, prefix of the result files
 mkdir -p bin my_results
 
-# edit matmul_rvv in src/matmul.c for fp64, fp32 and fp16, then compile each type twice
+# compile each type twice
 # (-ffast-math: gcc may reorder the float sums, as rvv does; fp16 needs zfh and zvfh)
 gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/matmul.c -lm -o bin/matmul_f64             # fp64: scalar (baseline) and rvv
 gcc -O3 -march=rv64gcv          -ffast-math                     -DFP64 src/harness.c src/matmul.c -lm -o bin/matmul_f64_autovec     # fp64: same scalar C code, auto-vectorized by gcc
@@ -153,11 +165,6 @@ for t in _f64 "" _f16; do
         taskset -c 63 bin/matmul$t           -kernel=rvv    -n=$n
     done | tee my_results/${H}_matmul$t.txt
 done
-
-# or the same as one job (instead of salloc and the commands above), from the login node:
-cd ~/rvv-demo/4_matmul && sbatch run.sh       # log in slurm-<jobid>.out, wait with squeue -u $USER
-tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
-cat slurm-<jobid>.out                         # when it is done
 
 # on your computer
 cd rvv-demo/4_matmul
