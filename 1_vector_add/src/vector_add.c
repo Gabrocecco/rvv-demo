@@ -4,18 +4,21 @@
  *
  * Compute c[i] = a[i] + b[i] for vectors of n elements.
  *
- * Write vector_add_rvv with RVV intrinsics three times, one per element type,
- * chosen at build time (see the README): fp64 (-DFP64), fp32 (-DFP32), fp16
- * (-DFP16). One vector register per operand (LMUL = 1, m1). n can be any
- * value: it is not a multiple of the number of elements in a register.
+ * Write vector_add_rvv with RVV intrinsics for fp64 (-DFP64) and fp32
+ * (-DFP32), chosen at build time (see the README). fp16 (-DFP16) is optional
+ * (bonus): a type you leave empty prints WRONG and the plot skips it. One
+ * vector register per operand (LMUL = 1, m1). n can be any value: it is not a
+ * multiple of the number of elements in a register.
  *
- * Hint: strip-mining. At every step __riscv_vsetvl_e32m1(n - i) returns vl,
- *       how many elements this step processes (at most VLEN / 32), then
+ * Hint: strip-mining, the loop is already written: at every step
+ *       __riscv_vsetvl_e32m1(n - i) returns vl, how many elements this step
+ *       processes (at most VLEN / 32). Write the body of the loop with
  *       __riscv_vle32_v_f32m1    load vl floats
  *       __riscv_vfadd_vv_f32m1   add two vectors
  *       __riscv_vse32_v_f32m1    store vl floats
- *       fp64, fp16: the same intrinsics with 64 or 16 in place of 32 (e64 and
- *       f64, e16 and f16), VLEN / 64 or VLEN / 16 elements per register.
+ *       fp64, fp16 (optional): the same intrinsics with 64 or 16 in place of
+ *       32 (e64 and f64, e16 and f16), VLEN / 64 or VLEN / 16 elements per
+ *       register.
  *
  * Types: a vector register is a C variable of type v<type><bits><LMUL>_t,
  *       declared like any other variable; vl is a size_t:
@@ -52,7 +55,12 @@ void vector_add_scalar(int n, const elem_t *a, const elem_t *b, elem_t *c)
 /* Exercise 1, fp64: vector add with RVV intrinsics (e64, m1) */
 void vector_add_rvv(int n, const double *a, const double *b, double *c)
 {
-	/* your code here */
+	size_t vl;
+	for (int i = 0; i < n; i += vl) {
+		vl = __riscv_vsetvl_e64m1(n - i);                       /* elements of this step */
+		/* your code here: load vl elements of a and of b from index i, add them,
+		   store the vl results in c from index i */
+	}
 }
 
 #elif defined(FP32)
@@ -60,12 +68,17 @@ void vector_add_rvv(int n, const double *a, const double *b, double *c)
 /* Exercise 1, fp32: vector add with RVV intrinsics (e32, m1) */
 void vector_add_rvv(int n, const float *a, const float *b, float *c)
 {
-	/* your code here */
+	size_t vl;
+	for (int i = 0; i < n; i += vl) {
+		vl = __riscv_vsetvl_e32m1(n - i);                       /* elements of this step */
+		/* your code here: load vl elements of a and of b from index i, add them,
+		   store the vl results in c from index i */
+	}
 }
 
 #elif defined(FP16)
 
-/* Exercise 1, fp16: vector add with RVV intrinsics (e16, m1) */
+/* Exercise 1, fp16 (optional): vector add with RVV intrinsics (e16, m1) */
 void vector_add_rvv(int n, const _Float16 *a, const _Float16 *b, _Float16 *c)
 {
 	/* your code here */
