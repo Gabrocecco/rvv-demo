@@ -6,16 +6,19 @@
  *     A[i*n + j]    x[j]    y[i]
  * Every y[i] is the dot product of row i of A with x.
  *
- * Write gemv_rvv with RVV intrinsics three times, one per element type, chosen
- * at build time (see the README): fp64 (-DFP64), fp32 (-DFP32), fp16
- * (-DFP16: A and x in fp16, sums and y in fp32). Always LMUL = 1 (m1), as in
- * Exercise 2. n can be any value.
+ * Write gemv_rvv with RVV intrinsics for fp64 (-DFP64) and fp32 (-DFP32),
+ * chosen at build time (see the README). fp16 (-DFP16: A and x in fp16, sums
+ * and y in fp32) is optional (bonus): a type you leave empty prints WRONG and
+ * the plot skips it. Always LMUL = 1 (m1), as in Exercise 2. n can be any
+ * value.
  *
- * Hint: every y[i] is the dot product of Exercise 2 (row i of A and x): a
+ * Hint: fp64 and fp32 already have the loops, vsum and vl: write the
+ *       body of the inner loop and the reduction of each row.
+ *       Every y[i] is the dot product of Exercise 2 (row i of A and x): a
  *       vector of partial sums, a strip-mining loop over j with
  *       __riscv_vfmacc_vv_f32m1_tu, one reduction at the end of each row.
  *       fp64: the same with 64 in place of 32 (e64, m1).
- *       fp16: a sum of many fp16 values overflows (max 65504) and stalls, so
+ *       fp16 (optional): a sum of many fp16 values overflows (max 65504) and stalls, so
  *       the partial sums are fp32 (y is float). An fp32 register holds half
  *       the elements of an fp16 one: load the fp16 data with m1 and sum into a
  *       group of 2 fp32 registers (m2), same number of elements:
@@ -120,7 +123,7 @@ void gemv_rvv(int n, const float *A, const float *x, float *y)
 
 #elif defined(FP16)
 
-/* Exercise 3, fp16: matrix-vector product with RVV intrinsics (e16, m1 data, e32, m2 sums) */
+/* Exercise 3, fp16 (optional): matrix-vector product with RVV intrinsics (e16, m1 data, e32, m2 sums) */
 /* solution: for each row: fp32 partial sums (m2), widening multiply-add of fp16 chunks, one reduction */
 void gemv_rvv(int n, const _Float16 *A, const _Float16 *x, float *y)
 {

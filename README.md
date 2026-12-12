@@ -24,7 +24,7 @@ cat slurm-<jobid>.out                        # Hello world from mc-peak-1, then 
 ## Exercise 1: vector add
 
 ```bash
-# edit vector_add_rvv in src/vector_add.c for fp64, fp32 and fp16, then on the login node submit run.sh
+# edit vector_add_rvv in src/vector_add.c for fp64 and fp32 (fp16 optional), then on the login node submit run.sh
 cd ~/rvv-demo/1_vector_add && sbatch run.sh   # log in slurm-<jobid>.out, wait with squeue -u $USER
 tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
 cat slurm-<jobid>.out                         # when it is done
@@ -100,7 +100,7 @@ python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and
 ## Exercise 3: matrix-vector product (gemv)
 
 ```bash
-# edit gemv_rvv in src/gemv.c for fp64, fp32 and fp16, then on the login node submit run.sh
+# edit gemv_rvv in src/gemv.c for fp64 and fp32 (fp16 optional), then on the login node submit run.sh
 cd ~/rvv-demo/3_gemv && sbatch run.sh         # log in slurm-<jobid>.out, wait with squeue -u $USER
 tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
 cat slurm-<jobid>.out                         # when it is done
@@ -138,7 +138,7 @@ python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and
 ## Exercise 4: matrix multiplication, B stored by columns
 
 ```bash
-# edit matmul_rvv in src/matmul.c for fp64, fp32 and fp16, then on the login node submit run.sh
+# edit matmul_rvv in src/matmul.c for fp64 and fp32 (fp16 optional), then on the login node submit run.sh
 cd ~/rvv-demo/4_matmul && sbatch run.sh       # log in slurm-<jobid>.out, wait with squeue -u $USER
 tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
 cat slurm-<jobid>.out                         # when it is done

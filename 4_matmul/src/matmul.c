@@ -8,15 +8,18 @@
  * So C(i,j) is the dot product of row i of A and column j of B, and both are
  * read at consecutive addresses (k = 0, 1, 2, ...).
  *
- * Write matmul_rvv with RVV intrinsics three times, one per element type,
- * chosen at build time (see the README): fp64 (-DFP64), fp32 (-DFP32), fp16
- * (-DFP16: A and B in fp16, sums and C in fp32). Always LMUL = 1 (m1), as in
- * Exercise 2. n can be any value.
+ * Write matmul_rvv with RVV intrinsics for fp64 (-DFP64) and fp32 (-DFP32),
+ * chosen at build time (see the README). fp16 (-DFP16: A and B in fp16, sums
+ * and C in fp32) is optional (bonus): a type you leave empty prints WRONG and
+ * the plot skips it. Always LMUL = 1 (m1), as in Exercise 2. n can be any
+ * value.
  *
- * Hint: for each (i, j), the dot product of Exercise 2, as in Exercise 3:
+ * Hint: fp64 and fp32 already have the loops, vsum and vl: write the
+ *       body of the inner loop and the reduction of each C(i,j).
+ *       For each (i, j), the dot product of Exercise 2, as in Exercise 3:
  *       a vector of partial sums, a strip-mining loop over k with
  *       __riscv_vfmacc_vv_f32m1_tu, one reduction at the end. fp64 and fp16
- *       as in Exercise 3.
+ *       (optional) as in Exercise 3.
  *
  * Types: as in Exercise 3:
  *       fp64  va, vb, vsum: vfloat64m1_t
@@ -114,7 +117,7 @@ void matmul_rvv(int n, const float *A, const float *B, float *C)
 
 #elif defined(FP16)
 
-/* Exercise 4, fp16: matrix multiplication with RVV intrinsics (e16, m1 data, e32, m2 sums) */
+/* Exercise 4, fp16 (optional): matrix multiplication with RVV intrinsics (e16, m1 data, e32, m2 sums) */
 /* solution: for each (i, j): fp32 partial sums (m2), widening multiply-add of fp16 chunks, one reduction */
 void matmul_rvv(int n, const _Float16 *A, const _Float16 *B, float *C)
 {
