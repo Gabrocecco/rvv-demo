@@ -11,19 +11,27 @@
  * (-DFP16: A and x in fp16, sums and y in fp32). Always LMUL = 1 (m1), as in
  * Exercise 2. n can be any value.
  *
- * Hint: for each row, the same scheme of Exercise 2 (vector_avg): a vector of
- *       partial sums, a strip-mining loop over j, one reduction at the end.
- *       __riscv_vfmacc_vv_f32m1_tu   vsum += va * vx (multiply-add), elements
- *                                    beyond vl unchanged
+ * Hint: every y[i] is the dot product of Exercise 2 (row i of A and x): a
+ *       vector of partial sums, a strip-mining loop over j with
+ *       __riscv_vfmacc_vv_f32m1_tu, one reduction at the end of each row.
  *       fp64: the same with 64 in place of 32 (e64, m1).
- *       fp16: as in Exercise 2, fp16 data with m1, fp32 sums with m2:
- *       __riscv_vfwmacc_vv_f32m2_tu  vsum (fp32, m2) += va * vx (fp16, m1)
+ *       fp16: a sum of many fp16 values overflows (max 65504) and stalls, so
+ *       the partial sums are fp32 (y is float). An fp32 register holds half
+ *       the elements of an fp16 one: load the fp16 data with m1 and sum into a
+ *       group of 2 fp32 registers (m2), same number of elements:
+ *       __riscv_vsetvl_e16m1                vl of the fp16 data (m1)
+ *       __riscv_vfwmacc_vv_f32m2_tu         vsum (fp32, m2) += va * vx (fp16,
+ *                                           m1), "w": widening, the product is
+ *                                           computed and added in fp32
+ *       __riscv_vfredusum_vs_f32m2_f32m1    reduction of the m2 group; start
+ *                                           value and result in one register
  *
  * Types: as in Exercise 2:
  *       fp64  va, vx, vsum: vfloat64m1_t
  *       fp32  va, vx, vsum: vfloat32m1_t
- *       fp16  va, vx: vfloat16m1_t; vsum: vfloat32m2_t; reduction start value
- *             and result: vfloat32m1_t
+ *       fp16  va, vx: vfloat16m1_t; vsum: vfloat32m2_t, vlmax from
+ *             __riscv_vsetvlmax_e32m2() (= __riscv_vsetvlmax_e16m1());
+ *             reduction start value (zeros) and result: vfloat32m1_t
  */
 #include <riscv_vector.h>
 

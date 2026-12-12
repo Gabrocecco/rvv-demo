@@ -59,11 +59,11 @@ python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and
 # (a type not written yet prints WRONG: the plot skips its lines and shows the others)
 ```
 
-## Exercise 2: vector average (reduction)
+## Exercise 2: dot product (reduction)
 
 ```bash
-# edit vector_avg_rvv in src/vector_avg.c for fp64, fp32 and fp16, then on the login node submit run.sh
-cd ~/rvv-demo/2_vector_avg && sbatch run.sh   # log in slurm-<jobid>.out, wait with squeue -u $USER
+# edit dot_rvv in src/dot.c for fp64 and fp32 (fp16 optional), then on the login node submit run.sh
+cd ~/rvv-demo/2_dot && sbatch run.sh          # log in slurm-<jobid>.out, wait with squeue -u $USER
 tail -f slurm-<jobid>.out                     # while it runs: output and errors (gcc, run), Ctrl-C to stop
 cat slurm-<jobid>.out                         # when it is done
 
@@ -74,25 +74,25 @@ mkdir -p bin my_results
 
 # compile each type twice
 # (-ffast-math: gcc may reorder the float sums, as rvv does; fp16 needs zfh and zvfh)
-gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f64             # fp64: scalar (baseline) and rvv
-gcc -O3 -march=rv64gcv          -ffast-math                     -DFP64 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f64_autovec     # fp64: same scalar C code, auto-vectorized by gcc
-gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP32 src/harness.c src/vector_avg.c -lm -o bin/vector_avg                 # fp32
-gcc -O3 -march=rv64gcv          -ffast-math                     -DFP32 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_autovec
-gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f16            # fp16
-gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math                     -DFP16 src/harness.c src/vector_avg.c -lm -o bin/vector_avg_f16_autovec
+gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP64 src/harness.c src/dot.c -lm -o bin/dot_f64             # fp64: scalar (baseline) and rvv
+gcc -O3 -march=rv64gcv          -ffast-math                     -DFP64 src/harness.c src/dot.c -lm -o bin/dot_f64_autovec     # fp64: same scalar C code, auto-vectorized by gcc
+gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP32 src/harness.c src/dot.c -lm -o bin/dot                 # fp32
+gcc -O3 -march=rv64gcv          -ffast-math                     -DFP32 src/harness.c src/dot.c -lm -o bin/dot_autovec
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/dot.c -lm -o bin/dot_f16            # fp16
+gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math                     -DFP16 src/harness.c src/dot.c -lm -o bin/dot_f16_autovec
 
-# scalar vs autovec vs rvv for fp64, fp32, fp16, 2^12 .. 2^24 elements, pinned on core 63 (last column: OK)   (~5 s)
+# scalar vs autovec vs rvv for fp64, fp32, fp16, 2^12 .. 2^24 elements per vector, pinned on core 63 (last column: OK)   (~5 s)
 for t in _f64 "" _f16; do
     for n in 4096 65536 1048576 16777216; do
-        taskset -c 63 bin/vector_avg$t           -kernel=scalar -n=$n
-        taskset -c 63 bin/vector_avg${t}_autovec -kernel=scalar -label=autovec -n=$n
-        taskset -c 63 bin/vector_avg$t           -kernel=rvv    -n=$n
-    done | tee my_results/${H}_vector_avg$t.txt
+        taskset -c 63 bin/dot$t           -kernel=scalar -n=$n
+        taskset -c 63 bin/dot${t}_autovec -kernel=scalar -label=autovec -n=$n
+        taskset -c 63 bin/dot$t           -kernel=rvv    -n=$n
+    done | tee my_results/${H}_dot$t.txt
 done
 
 # on your computer
-cd rvv-demo/2_vector_avg
-scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/2_vector_avg/my_results' .
+cd rvv-demo/2_dot
+scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/2_dot/my_results' .
 python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and fp64 vs fp32 vs fp16
 # (a type not written yet prints WRONG: the plot skips its lines and shows the others)
 ```

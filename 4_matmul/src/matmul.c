@@ -13,8 +13,8 @@
  * (-DFP16: A and B in fp16, sums and C in fp32). Always LMUL = 1 (m1), as in
  * Exercise 2. n can be any value.
  *
- * Hint: for each (i, j), the dot product of Exercise 3 (gemv): a vector of
- *       partial sums, a strip-mining loop over k with
+ * Hint: for each (i, j), the dot product of Exercise 2, as in Exercise 3:
+ *       a vector of partial sums, a strip-mining loop over k with
  *       __riscv_vfmacc_vv_f32m1_tu, one reduction at the end. fp64 and fp16
  *       as in Exercise 3.
  *
