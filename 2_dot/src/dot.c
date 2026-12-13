@@ -5,12 +5,11 @@
  * Compute the dot product of two vectors of n elements:
  *     a[0]*b[0] + a[1]*b[1] + ... + a[n-1]*b[n-1]
  *
- * Write dot_rvv with RVV intrinsics for fp64 (-DFP64) and fp32 (-DFP32),
- * chosen at build time (see the README). fp16 (-DFP16) is optional (bonus,
- * see the end of this comment). Always LMUL = 1 (m1): one vector register per
- * operand. n can be any value.
+ * Write dot_rvv with RVV intrinsics twice, one per element type, chosen at
+ * build time (see the README): fp64 (-DFP64) and fp32 (-DFP32). Always
+ * LMUL = 1 (m1): one vector register per operand. n can be any value.
  *
- * Hint: fp64 and fp32 already have the partial sums and the strip-mining loop:
+ * Hint: the partial sums and the strip-mining loop are already written:
  *       write the body of the loop and the reduction. vsum is a vector of
  *       partial sums, one per element of the register. In the loop add the
  *       products of each chunk of a and b to vsum:
@@ -32,10 +31,6 @@
  *       elements of a whole register:
  *           size_t vlmax = __riscv_vsetvlmax_e32m1();
  *           vfloat32m1_t vsum = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);
- *
- * fp16 (optional): fp16 data, fp32 sums (the fp16 version of Exercise 3, see
- *       the hint in 3_gemv/src/gemv.c). A type you leave empty prints WRONG
- *       and the plot skips it.
  */
 #include <riscv_vector.h>
 
@@ -46,11 +41,8 @@ typedef double   sum_t;
 #elif defined(FP32)
 typedef float    elem_t;
 typedef float    sum_t;
-#elif defined(FP16)
-typedef _Float16 elem_t;
-typedef float    sum_t;                         /* fp16 data, fp32 sums */
 #else
-#error "build with -DFP64, -DFP32 or -DFP16"
+#error "build with -DFP64 or -DFP32"
 #endif
 
 /* reference: one element per iteration. Do not change this function. */
@@ -107,29 +99,6 @@ float dot_rvv(int n, const float *a, const float *b)
 	/* reduction: 0 + vsum[0] + ... + vsum[vlmax-1] */
 	vfloat32m1_t vzero = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);
 	vfloat32m1_t vtotal = __riscv_vfredusum_vs_f32m1_f32m1(vsum, vzero, vlmax);
-	return __riscv_vfmv_f_s_f32m1_f32(vtotal);
-}
-
-#elif defined(FP16)
-
-/* Exercise 2, fp16 (optional): dot product with RVV intrinsics (e16, m1 data, e32, m2 sums) */
-/* solution: fp32 partial sums in a register group of 2 (m2), widening multiply-add of the fp16 chunks */
-float dot_rvv(int n, const _Float16 *a, const _Float16 *b)
-{
-	size_t vlmax = __riscv_vsetvlmax_e32m2();                   /* = vsetvlmax_e16m1 */
-	vfloat32m2_t vsum = __riscv_vfmv_v_f_f32m2(0.0f, vlmax);    /* partial sums = 0 */
-
-	size_t vl;
-	for (size_t left = n; left > 0; left -= vl, a += vl, b += vl) {   /* left: elements still to do */
-		vl = __riscv_vsetvl_e16m1(left);
-		vfloat16m1_t va = __riscv_vle16_v_f16m1(a, vl);
-		vfloat16m1_t vb = __riscv_vle16_v_f16m1(b, vl);
-		vsum = __riscv_vfwmacc_vv_f32m2_tu(vsum, va, vb, vl);   /* vsum += (fp32) va * vb, elements >= vl unchanged */
-	}
-
-	/* reduction of the m2 group: start value and result in one register (m1) */
-	vfloat32m1_t vzero = __riscv_vfmv_v_f_f32m1(0.0f, __riscv_vsetvlmax_e32m1());
-	vfloat32m1_t vtotal = __riscv_vfredusum_vs_f32m2_f32m1(vsum, vzero, vlmax);
 	return __riscv_vfmv_f_s_f32m1_f32(vtotal);
 }
 

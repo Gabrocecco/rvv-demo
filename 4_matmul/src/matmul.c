@@ -8,24 +8,20 @@
  * So C(i,j) is the dot product of row i of A and column j of B, and both are
  * read at consecutive addresses (k = 0, 1, 2, ...).
  *
- * Write matmul_rvv with RVV intrinsics for fp64 (-DFP64) and fp32 (-DFP32),
- * chosen at build time (see the README). fp16 (-DFP16: A and B in fp16, sums
- * and C in fp32) is optional (bonus): a type you leave empty prints WRONG and
- * the plot skips it. Always LMUL = 1 (m1), as in Exercise 2. n can be any
- * value.
+ * Write matmul_rvv with RVV intrinsics twice, one per element type, chosen
+ * at build time (see the README): fp64 (-DFP64) and fp32 (-DFP32). Always
+ * LMUL = 1 (m1), as in Exercise 2. n can be any value.
  *
- * Hint: fp64 and fp32 already have the loops, vsum and vl: write the
+ * Hint: the loops, vsum and vl are already written: write the
  *       body of the inner loop and the reduction of each C(i,j).
  *       For each (i, j), the dot product of Exercise 2, as in Exercise 3:
  *       a vector of partial sums, a strip-mining loop over k with
- *       __riscv_vfmacc_vv_f32m1_tu, one reduction at the end. fp64 and fp16
- *       (optional) as in Exercise 3.
+ *       __riscv_vfmacc_vv_f32m1_tu, one reduction at the end. fp64 as in
+ *       Exercise 3.
  *
  * Types: as in Exercise 3:
  *       fp64  va, vb, vsum: vfloat64m1_t
  *       fp32  va, vb, vsum: vfloat32m1_t
- *       fp16  va, vb: vfloat16m1_t; vsum: vfloat32m2_t; reduction start value
- *             and result: vfloat32m1_t
  */
 #include <riscv_vector.h>
 
@@ -36,11 +32,8 @@ typedef double   sum_t;
 #elif defined(FP32)
 typedef float    elem_t;
 typedef float    sum_t;
-#elif defined(FP16)
-typedef _Float16 elem_t;
-typedef float    sum_t;                         /* fp16 data, fp32 sums */
 #else
-#error "build with -DFP64, -DFP32 or -DFP16"
+#error "build with -DFP64 or -DFP32"
 #endif
 
 /* reference: i, j, k. Do not change this function. */
@@ -111,34 +104,6 @@ void matmul_rvv(int n, const float *A, const float *B, float *C)
 
 			/* reduction: C(i,j) = vsum[0] + ... + vsum[vlmax-1] */
 			vfloat32m1_t vtotal = __riscv_vfredusum_vs_f32m1_f32m1(vsum, vzero, vlmax);
-			C[i*n + j] = __riscv_vfmv_f_s_f32m1_f32(vtotal);
-		}
-}
-
-#elif defined(FP16)
-
-/* Exercise 4, fp16 (optional): matrix multiplication with RVV intrinsics (e16, m1 data, e32, m2 sums) */
-/* solution: for each (i, j): fp32 partial sums (m2), widening multiply-add of fp16 chunks, one reduction */
-void matmul_rvv(int n, const _Float16 *A, const _Float16 *B, float *C)
-{
-	size_t vlmax = __riscv_vsetvlmax_e32m2();                   /* = vsetvlmax_e16m1 */
-	vfloat32m1_t vzero = __riscv_vfmv_v_f_f32m1(0.0f, __riscv_vsetvlmax_e32m1());
-
-	for (int i = 0; i < n; i++)
-		for (int j = 0; j < n; j++) {
-			vfloat32m2_t vsum = __riscv_vfmv_v_f_f32m2(0.0f, vlmax);   /* partial sums of C(i,j) */
-
-			const _Float16 *a = &A[i*n];              /* row i of A */
-			const _Float16 *b = &B[j*n];              /* column j of B */
-			size_t vl;
-			for (size_t left = n; left > 0; left -= vl, a += vl, b += vl) {   /* left: elements still to do */
-				vl = __riscv_vsetvl_e16m1(left);
-				vfloat16m1_t va = __riscv_vle16_v_f16m1(a, vl);
-				vfloat16m1_t vb = __riscv_vle16_v_f16m1(b, vl);
-				vsum = __riscv_vfwmacc_vv_f32m2_tu(vsum, va, vb, vl);       /* vsum += (fp32) va * vb */
-			}
-
-			vfloat32m1_t vtotal = __riscv_vfredusum_vs_f32m2_f32m1(vsum, vzero, vlmax);
 			C[i*n + j] = __riscv_vfmv_f_s_f32m1_f32(vtotal);
 		}
 }

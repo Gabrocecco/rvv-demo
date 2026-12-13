@@ -12,10 +12,8 @@ gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP64 src/harne
 gcc -O3 -march=rv64gcv          -ffast-math                     -DFP64 src/harness.c src/gemv.c -lm -o bin/gemv_f64_autovec
 gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP32 src/harness.c src/gemv.c -lm -o bin/gemv
 gcc -O3 -march=rv64gcv          -ffast-math                     -DFP32 src/harness.c src/gemv.c -lm -o bin/gemv_autovec
-gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/gemv.c -lm -o bin/gemv_f16
-gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math                     -DFP16 src/harness.c src/gemv.c -lm -o bin/gemv_f16_autovec
 
-for t in _f64 "" _f16; do
+for t in _f64 ""; do
     for n in 256 1024 2048 4096; do
         taskset -c 63 bin/gemv$t           -kernel=scalar -n=$n
         taskset -c 63 bin/gemv${t}_autovec -kernel=scalar -label=autovec -n=$n

@@ -21,8 +21,6 @@
  * Element type, chosen at build time:
  *   -DFP64   fp64 (double)
  *   -DFP32   fp32 (float)
- *   -DFP16   fp16 (_Float16)
- *            (RVV: -march=rv64gcv_zfh_zvfh)
  */
 #if defined(FP64)
 typedef double   elem_t;
@@ -30,11 +28,8 @@ typedef double   elem_t;
 #elif defined(FP32)
 typedef float    elem_t;
 #define TOL      1e-6
-#elif defined(FP16)
-typedef _Float16 elem_t;
-#define TOL      1e-3                           /* fp16: 11-bit mantissa */
 #else
-#error "build with -DFP64, -DFP32 or -DFP16"
+#error "build with -DFP64 or -DFP32"
 #endif
 
 void vector_add_scalar(int n, const elem_t *a, const elem_t *b, elem_t *c);

@@ -21,8 +21,6 @@
  * Element type, chosen at build time:
  *   -DFP64   fp64: data and sums in double
  *   -DFP32   fp32: data and sums in float
- *   -DFP16   fp16: data in _Float16, sums (and results) in float
- *            (RVV: -march=rv64gcv_zfh_zvfh)
  */
 #if defined(FP64)
 typedef double   elem_t;                        /* data            */
@@ -30,11 +28,8 @@ typedef double   sum_t;                         /* sums, results   */
 #elif defined(FP32)
 typedef float    elem_t;
 typedef float    sum_t;
-#elif defined(FP16)
-typedef _Float16 elem_t;
-typedef float    sum_t;
 #else
-#error "build with -DFP64, -DFP32 or -DFP16"
+#error "build with -DFP64 or -DFP32"
 #endif
 
 void matmul_scalar(int n, const elem_t *A, const elem_t *B, sum_t *C);
