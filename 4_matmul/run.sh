@@ -12,10 +12,8 @@ gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP64 src/harne
 gcc -O3 -march=rv64gcv          -ffast-math                     -DFP64 src/harness.c src/matmul.c -lm -o bin/matmul_f64_autovec
 gcc -O3 -march=rv64gcv          -ffast-math -fno-tree-vectorize -DFP32 src/harness.c src/matmul.c -lm -o bin/matmul
 gcc -O3 -march=rv64gcv          -ffast-math                     -DFP32 src/harness.c src/matmul.c -lm -o bin/matmul_autovec
-gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math -fno-tree-vectorize -DFP16 src/harness.c src/matmul.c -lm -o bin/matmul_f16
-gcc -O3 -march=rv64gcv_zfh_zvfh -ffast-math                     -DFP16 src/harness.c src/matmul.c -lm -o bin/matmul_f16_autovec
 
-for t in _f64 "" _f16; do
+for t in _f64 ""; do
     for n in 128 256 512 1024; do
         taskset -c 63 bin/matmul$t           -kernel=scalar -n=$n
         taskset -c 63 bin/matmul${t}_autovec -kernel=scalar -label=autovec -n=$n

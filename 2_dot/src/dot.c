@@ -5,12 +5,11 @@
  * Compute the dot product of two vectors of n elements:
  *     a[0]*b[0] + a[1]*b[1] + ... + a[n-1]*b[n-1]
  *
- * Write dot_rvv with RVV intrinsics for fp64 (-DFP64) and fp32 (-DFP32),
- * chosen at build time (see the README). fp16 (-DFP16) is optional (bonus,
- * see the end of this comment). Always LMUL = 1 (m1): one vector register per
- * operand. n can be any value.
+ * Write dot_rvv with RVV intrinsics twice, one per element type, chosen at
+ * build time (see the README): fp64 (-DFP64) and fp32 (-DFP32). Always
+ * LMUL = 1 (m1): one vector register per operand. n can be any value.
  *
- * Hint: fp64 and fp32 already have the partial sums and the strip-mining loop:
+ * Hint: the partial sums and the strip-mining loop are already written:
  *       write the body of the loop and the reduction. vsum is a vector of
  *       partial sums, one per element of the register. In the loop add the
  *       products of each chunk of a and b to vsum:
@@ -32,10 +31,6 @@
  *       elements of a whole register:
  *           size_t vlmax = __riscv_vsetvlmax_e32m1();
  *           vfloat32m1_t vsum = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);
- *
- * fp16 (optional): fp16 data, fp32 sums (the fp16 version of Exercise 3, see
- *       the hint in 3_gemv/src/gemv.c). A type you leave empty prints WRONG
- *       and the plot skips it.
  */
 #include <riscv_vector.h>
 
@@ -46,11 +41,8 @@ typedef double   sum_t;
 #elif defined(FP32)
 typedef float    elem_t;
 typedef float    sum_t;
-#elif defined(FP16)
-typedef _Float16 elem_t;
-typedef float    sum_t;                         /* fp16 data, fp32 sums */
 #else
-#error "build with -DFP64, -DFP32 or -DFP16"
+#error "build with -DFP64 or -DFP32"
 #endif
 
 /* reference: one element per iteration. Do not change this function. */
@@ -95,15 +87,6 @@ float dot_rvv(int n, const float *a, const float *b)
 	}
 
 	/* your code here: reduction of vsum (start value 0), element 0 -> float */
-	return 0;
-}
-
-#elif defined(FP16)
-
-/* Exercise 2, fp16 (optional): dot product with RVV intrinsics (e16, m1 data, e32, m2 sums) */
-float dot_rvv(int n, const _Float16 *a, const _Float16 *b)
-{
-	/* your code here */
 	return 0;
 }
 
