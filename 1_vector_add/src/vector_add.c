@@ -55,10 +55,10 @@ void vector_add_rvv(int n, const double *a, const double *b, double *c)
 	size_t vl;
 	for (int i = 0; i < n; i += vl) {
 		vl = __riscv_vsetvl_e64m1(n - i);                       /* elements of this step */
-		vfloat64m1_t va = __riscv_vle64_v_f64m1(&a[i], vl);
-		vfloat64m1_t vb = __riscv_vle64_v_f64m1(&b[i], vl);
-		vfloat64m1_t vc = __riscv_vfadd_vv_f64m1(va, vb, vl);
-		__riscv_vse64_v_f64m1(&c[i], vc, vl);
+		vfloat64m1_t va = __riscv_vle64_v_f64m1(&a[i], vl);    /* va = load vl elements of a, from a[i] */
+		vfloat64m1_t vb = __riscv_vle64_v_f64m1(&b[i], vl);    /* vb = load vl elements of b, from b[i] */
+		vfloat64m1_t vc = __riscv_vfadd_vv_f64m1(va, vb, vl);  /* vc = va + vb */
+		__riscv_vse64_v_f64m1(&c[i], vc, vl);                  /* store vl elements of vc, to c[i] */
 	}
 }
 
@@ -72,10 +72,10 @@ void vector_add_rvv(int n, const float *a, const float *b, float *c)
 	size_t vl;
 	for (int i = 0; i < n; i += vl) {
 		vl = __riscv_vsetvl_e32m1(n - i);                       /* elements of this step */
-		vfloat32m1_t va = __riscv_vle32_v_f32m1(&a[i], vl);
-		vfloat32m1_t vb = __riscv_vle32_v_f32m1(&b[i], vl);
-		vfloat32m1_t vc = __riscv_vfadd_vv_f32m1(va, vb, vl);
-		__riscv_vse32_v_f32m1(&c[i], vc, vl);
+		vfloat32m1_t va = __riscv_vle32_v_f32m1(&a[i], vl);    /* va = load vl elements of a, from a[i] */
+		vfloat32m1_t vb = __riscv_vle32_v_f32m1(&b[i], vl);    /* vb = load vl elements of b, from b[i] */
+		vfloat32m1_t vc = __riscv_vfadd_vv_f32m1(va, vb, vl);  /* vc = va + vb */
+		__riscv_vse32_v_f32m1(&c[i], vc, vl);                  /* store vl elements of vc, to c[i] */
 	}
 }
 

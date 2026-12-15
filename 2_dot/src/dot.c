@@ -67,15 +67,14 @@ double dot_rvv(int n, const double *a, const double *b)
 	size_t vl;
 	for (size_t left = n; left > 0; left -= vl, a += vl, b += vl) {   /* left: elements still to do */
 		vl = __riscv_vsetvl_e64m1(left);
-		vfloat64m1_t va = __riscv_vle64_v_f64m1(a, vl);
-		vfloat64m1_t vb = __riscv_vle64_v_f64m1(b, vl);
-		vsum = __riscv_vfmacc_vv_f64m1_tu(vsum, va, vb, vl);    /* vsum += va * vb, elements >= vl unchanged */
+		vfloat64m1_t va = __riscv_vle64_v_f64m1(a, vl);                      /* va = load vl elements of a */
+		vfloat64m1_t vb = __riscv_vle64_v_f64m1(b, vl);                      /* vb = load vl elements of b */
+		vsum = __riscv_vfmacc_vv_f64m1_tu(vsum, va, vb, vl);                 /* vsum += va * vb (_tu: elements >= vl unchanged) */
 	}
 
-	/* reduction: 0 + vsum[0] + ... + vsum[vlmax-1] */
-	vfloat64m1_t vzero = __riscv_vfmv_v_f_f64m1(0.0, vlmax);
-	vfloat64m1_t vtotal = __riscv_vfredusum_vs_f64m1_f64m1(vsum, vzero, vlmax);
-	return __riscv_vfmv_f_s_f64m1_f64(vtotal);
+	vfloat64m1_t vzero = __riscv_vfmv_v_f_f64m1(0.0, vlmax);                     /* vzero = vlmax zeros (start value of the reduction) */
+	vfloat64m1_t vtotal = __riscv_vfredusum_vs_f64m1_f64m1(vsum, vzero, vlmax);  /* vtotal[0] = 0 + vsum[0] + ... + vsum[vlmax-1] */
+	return __riscv_vfmv_f_s_f64m1_f64(vtotal);                                   /* return element 0 of vtotal, as a double */
 }
 
 #elif defined(FP32)
@@ -91,15 +90,14 @@ float dot_rvv(int n, const float *a, const float *b)
 	size_t vl;
 	for (size_t left = n; left > 0; left -= vl, a += vl, b += vl) {   /* left: elements still to do */
 		vl = __riscv_vsetvl_e32m1(left);
-		vfloat32m1_t va = __riscv_vle32_v_f32m1(a, vl);
-		vfloat32m1_t vb = __riscv_vle32_v_f32m1(b, vl);
-		vsum = __riscv_vfmacc_vv_f32m1_tu(vsum, va, vb, vl);    /* vsum += va * vb, elements >= vl unchanged */
+		vfloat32m1_t va = __riscv_vle32_v_f32m1(a, vl);                      /* va = load vl elements of a */
+		vfloat32m1_t vb = __riscv_vle32_v_f32m1(b, vl);                      /* vb = load vl elements of b */
+		vsum = __riscv_vfmacc_vv_f32m1_tu(vsum, va, vb, vl);                 /* vsum += va * vb (_tu: elements >= vl unchanged) */
 	}
 
-	/* reduction: 0 + vsum[0] + ... + vsum[vlmax-1] */
-	vfloat32m1_t vzero = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);
-	vfloat32m1_t vtotal = __riscv_vfredusum_vs_f32m1_f32m1(vsum, vzero, vlmax);
-	return __riscv_vfmv_f_s_f32m1_f32(vtotal);
+	vfloat32m1_t vzero = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);                    /* vzero = vlmax zeros (start value of the reduction) */
+	vfloat32m1_t vtotal = __riscv_vfredusum_vs_f32m1_f32m1(vsum, vzero, vlmax);  /* vtotal[0] = 0 + vsum[0] + ... + vsum[vlmax-1] */
+	return __riscv_vfmv_f_s_f32m1_f32(vtotal);                                   /* return element 0 of vtotal, as a float */
 }
 
 #endif

@@ -56,7 +56,7 @@ void matmul_scalar(int n, const elem_t *A, const elem_t *B, sum_t *C)
 void matmul_rvv(int n, const double *A, const double *B, double *C)
 {
 	size_t vlmax = __riscv_vsetvlmax_e64m1();
-	vfloat64m1_t vzero = __riscv_vfmv_v_f_f64m1(0.0, vlmax);
+	vfloat64m1_t vzero = __riscv_vfmv_v_f_f64m1(0.0, vlmax);                                     /* vzero = vlmax zeros (start value of the reduction) */
 
 	for (int i = 0; i < n; i++)
 		for (int j = 0; j < n; j++) {
@@ -67,14 +67,13 @@ void matmul_rvv(int n, const double *A, const double *B, double *C)
 			size_t vl;
 			for (size_t left = n; left > 0; left -= vl, a += vl, b += vl) {   /* left: elements still to do */
 				vl = __riscv_vsetvl_e64m1(left);
-				vfloat64m1_t va = __riscv_vle64_v_f64m1(a, vl);
-				vfloat64m1_t vb = __riscv_vle64_v_f64m1(b, vl);
-				vsum = __riscv_vfmacc_vv_f64m1_tu(vsum, va, vb, vl);        /* vsum += va * vb */
+				vfloat64m1_t va = __riscv_vle64_v_f64m1(a, vl);                      /* va = load vl elements of a */
+				vfloat64m1_t vb = __riscv_vle64_v_f64m1(b, vl);                      /* vb = load vl elements of b */
+				vsum = __riscv_vfmacc_vv_f64m1_tu(vsum, va, vb, vl);                 /* vsum += va * vb (_tu: elements >= vl unchanged) */
 			}
 
-			/* reduction: C(i,j) = vsum[0] + ... + vsum[vlmax-1] */
-			vfloat64m1_t vtotal = __riscv_vfredusum_vs_f64m1_f64m1(vsum, vzero, vlmax);
-			C[i*n + j] = __riscv_vfmv_f_s_f64m1_f64(vtotal);
+			vfloat64m1_t vtotal = __riscv_vfredusum_vs_f64m1_f64m1(vsum, vzero, vlmax);  /* vtotal[0] = 0 + vsum[0] + ... + vsum[vlmax-1] */
+			C[i*n + j] = __riscv_vfmv_f_s_f64m1_f64(vtotal);                             /* C[i*n + j] = element 0 of vtotal */
 		}
 }
 
@@ -86,7 +85,7 @@ void matmul_rvv(int n, const double *A, const double *B, double *C)
 void matmul_rvv(int n, const float *A, const float *B, float *C)
 {
 	size_t vlmax = __riscv_vsetvlmax_e32m1();
-	vfloat32m1_t vzero = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);
+	vfloat32m1_t vzero = __riscv_vfmv_v_f_f32m1(0.0f, vlmax);                                    /* vzero = vlmax zeros (start value of the reduction) */
 
 	for (int i = 0; i < n; i++)
 		for (int j = 0; j < n; j++) {
@@ -97,14 +96,13 @@ void matmul_rvv(int n, const float *A, const float *B, float *C)
 			size_t vl;
 			for (size_t left = n; left > 0; left -= vl, a += vl, b += vl) {   /* left: elements still to do */
 				vl = __riscv_vsetvl_e32m1(left);
-				vfloat32m1_t va = __riscv_vle32_v_f32m1(a, vl);
-				vfloat32m1_t vb = __riscv_vle32_v_f32m1(b, vl);
-				vsum = __riscv_vfmacc_vv_f32m1_tu(vsum, va, vb, vl);        /* vsum += va * vb */
+				vfloat32m1_t va = __riscv_vle32_v_f32m1(a, vl);                      /* va = load vl elements of a */
+				vfloat32m1_t vb = __riscv_vle32_v_f32m1(b, vl);                      /* vb = load vl elements of b */
+				vsum = __riscv_vfmacc_vv_f32m1_tu(vsum, va, vb, vl);                 /* vsum += va * vb (_tu: elements >= vl unchanged) */
 			}
 
-			/* reduction: C(i,j) = vsum[0] + ... + vsum[vlmax-1] */
-			vfloat32m1_t vtotal = __riscv_vfredusum_vs_f32m1_f32m1(vsum, vzero, vlmax);
-			C[i*n + j] = __riscv_vfmv_f_s_f32m1_f32(vtotal);
+			vfloat32m1_t vtotal = __riscv_vfredusum_vs_f32m1_f32m1(vsum, vzero, vlmax);  /* vtotal[0] = 0 + vsum[0] + ... + vsum[vlmax-1] */
+			C[i*n + j] = __riscv_vfmv_f_s_f32m1_f32(vtotal);                             /* C[i*n + j] = element 0 of vtotal */
 		}
 }
 
