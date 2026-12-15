@@ -4,14 +4,16 @@ Commands of Lab 2 (Computer Architectures M): RISC-V Vector (RVV) intrinsics, as
 
 ## Access to Monte Cimone
 
+Your user is `mc-student-XX`, with XX your number (00, 01, 02, ...): replace XX in every command.
+
 ```bash
 # on your computer: copy the repo to your home (shared by login and nodes)
 cd && git clone https://github.com/Gabrocecco/rvv-demo
 python3 -m venv ~/.venv-rvv-demo             # python environment for the plots (outside the repo)
 source ~/.venv-rvv-demo/bin/activate         # again in every new terminal
 pip install numpy matplotlib
-scp -P 2223 -r rvv-demo <user>@beta.dei.unibo.it:
-ssh -p 2223 <user>@beta.dei.unibo.it         # ssh into the login node
+scp -P 2223 -r rvv-demo mc-student-XX@delta.dei.unibo.it:
+ssh -p 2223 mc-student-XX@delta.dei.unibo.it  # ssh into the login node
 
 # on the login node: every run is a Slurm job on a Sophgo SG2044 node (mc-peak-1 | mc-peak-2)
 cd ~/rvv-demo/0_hello_world
@@ -52,7 +54,7 @@ done
 
 # on your computer
 cd rvv-demo/1_vector_add
-scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/1_vector_add/my_results' .
+scp -P 2223 -r 'mc-student-XX@delta.dei.unibo.it:rvv-demo/1_vector_add/my_results' .
 python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and fp64 vs fp32
 # (a type not written yet prints WRONG: the plot skips its lines and shows the others)
 ```
@@ -88,7 +90,7 @@ done
 
 # on your computer
 cd rvv-demo/2_dot
-scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/2_dot/my_results' .
+scp -P 2223 -r 'mc-student-XX@delta.dei.unibo.it:rvv-demo/2_dot/my_results' .
 python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and fp64 vs fp32
 # (a type not written yet prints WRONG: the plot skips its lines and shows the others)
 ```
@@ -124,7 +126,7 @@ done
 
 # on your computer
 cd rvv-demo/3_gemv
-scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/3_gemv/my_results' .
+scp -P 2223 -r 'mc-student-XX@delta.dei.unibo.it:rvv-demo/3_gemv/my_results' .
 python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and fp64 vs fp32
 # (a type not written yet prints WRONG: the plot skips its lines and shows the others)
 ```
@@ -160,7 +162,7 @@ done
 
 # on your computer
 cd rvv-demo/4_matmul
-scp -P 2223 -r '<user>@beta.dei.unibo.it:rvv-demo/4_matmul/my_results' .
+scp -P 2223 -r 'mc-student-XX@delta.dei.unibo.it:rvv-demo/4_matmul/my_results' .
 python3 plot/plot.py my_results            # -> my_images/<host>/: per type, and fp64 vs fp32
 # (a type not written yet prints WRONG: the plot skips its lines and shows the others)
 ```
