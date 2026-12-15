@@ -53,8 +53,10 @@ void vector_add_rvv(int n, const double *a, const double *b, double *c)
 	size_t vl;
 	for (int i = 0; i < n; i += vl) {
 		vl = __riscv_vsetvl_e64m1(n - i);                       /* elements of this step */
-		/* your code here: load vl elements of a and of b from index i, add them,
-		   store the vl results in c from index i */
+		/* va = load vl elements of a, from a[i] */
+		/* vb = load vl elements of b, from b[i] */
+		/* vc = va + vb */
+		/* store vl elements of vc, to c[i] */
 	}
 }
 
@@ -66,8 +68,10 @@ void vector_add_rvv(int n, const float *a, const float *b, float *c)
 	size_t vl;
 	for (int i = 0; i < n; i += vl) {
 		vl = __riscv_vsetvl_e32m1(n - i);                       /* elements of this step */
-		/* your code here: load vl elements of a and of b from index i, add them,
-		   store the vl results in c from index i */
+		/* va = load vl elements of a, from a[i] */
+		/* vb = load vl elements of b, from b[i] */
+		/* vc = va + vb */
+		/* store vl elements of vc, to c[i] */
 	}
 }
 

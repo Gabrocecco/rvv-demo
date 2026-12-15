@@ -65,10 +65,14 @@ double dot_rvv(int n, const double *a, const double *b)
 	size_t vl;
 	for (size_t left = n; left > 0; left -= vl, a += vl, b += vl) {   /* left: elements still to do */
 		vl = __riscv_vsetvl_e64m1(left);
-		/* your code here: load vl elements of a and of b, vsum += va * vb (_tu) */
+		/* va = load vl elements of a */
+		/* vb = load vl elements of b */
+		/* vsum += va * vb (_tu: elements >= vl unchanged) */
 	}
 
-	/* your code here: reduction of vsum (start value 0), element 0 -> double */
+	/* vzero = vlmax zeros (start value of the reduction) */
+	/* vtotal[0] = 0 + vsum[0] + ... + vsum[vlmax-1] */
+	/* return element 0 of vtotal, as a double */
 	return 0;
 }
 
@@ -83,10 +87,14 @@ float dot_rvv(int n, const float *a, const float *b)
 	size_t vl;
 	for (size_t left = n; left > 0; left -= vl, a += vl, b += vl) {   /* left: elements still to do */
 		vl = __riscv_vsetvl_e32m1(left);
-		/* your code here: load vl elements of a and of b, vsum += va * vb (_tu) */
+		/* va = load vl elements of a */
+		/* vb = load vl elements of b */
+		/* vsum += va * vb (_tu: elements >= vl unchanged) */
 	}
 
-	/* your code here: reduction of vsum (start value 0), element 0 -> float */
+	/* vzero = vlmax zeros (start value of the reduction) */
+	/* vtotal[0] = 0 + vsum[0] + ... + vsum[vlmax-1] */
+	/* return element 0 of vtotal, as a float */
 	return 0;
 }
 

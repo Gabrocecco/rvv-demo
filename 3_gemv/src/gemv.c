@@ -60,10 +60,14 @@ void gemv_rvv(int n, const double *A, const double *x, double *y)
 		size_t vl;
 		for (size_t left = n; left > 0; left -= vl, a += vl, xp += vl) {   /* left: elements still to do */
 			vl = __riscv_vsetvl_e64m1(left);
-			/* your code here: load vl elements of a and of xp, vsum += va * vx (_tu) */
+			/* va = load vl elements of a */
+			/* vx = load vl elements of xp */
+			/* vsum += va * vx (_tu: elements >= vl unchanged) */
 		}
 
-		/* your code here: reduction of vsum (start value 0), element 0 -> y[i] */
+		/* vzero = vlmax zeros (start value of the reduction) */
+		/* vtotal[0] = 0 + vsum[0] + ... + vsum[vlmax-1] */
+		/* y[i] = element 0 of vtotal */
 	}
 }
 
@@ -82,10 +86,14 @@ void gemv_rvv(int n, const float *A, const float *x, float *y)
 		size_t vl;
 		for (size_t left = n; left > 0; left -= vl, a += vl, xp += vl) {   /* left: elements still to do */
 			vl = __riscv_vsetvl_e32m1(left);
-			/* your code here: load vl elements of a and of xp, vsum += va * vx (_tu) */
+			/* va = load vl elements of a */
+			/* vx = load vl elements of xp */
+			/* vsum += va * vx (_tu: elements >= vl unchanged) */
 		}
 
-		/* your code here: reduction of vsum (start value 0), element 0 -> y[i] */
+		/* vzero = vlmax zeros (start value of the reduction) */
+		/* vtotal[0] = 0 + vsum[0] + ... + vsum[vlmax-1] */
+		/* y[i] = element 0 of vtotal */
 	}
 }
 

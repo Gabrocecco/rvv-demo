@@ -6,6 +6,9 @@
 #                                                               vector intrinsics of one type
 #         images_solution/crossarch/dot_types_compare.png     one panel per machine: vector intrinsics
 #                                                               of f64, f32, f16 (as plot.py)
+#         images_solution/crossarch/dot_types_scalar_compare.png   as _types_compare, with the scalar
+#                                                               times (gray bars) next to each type
+#         IMAGES=<dir> writes the images there instead (e.g. outside the repo)
 #         and the same with _sg2044_grace (the two machines of the slides)
 # Times (bars, log) and speedups (lines, linear) have the same scale in every panel of an image.
 # A type a machine does not support natively has an empty panel with a note.
@@ -18,7 +21,7 @@ BENCHMARK = "Dot product"  # first line of the title
 XLABEL = "vector size n"
 
 RESULTS = sys.argv[1] if len(sys.argv) > 1 else "results_solution"
-IMAGES = RESULTS.rstrip("/").replace("results", "images") + "/crossarch"
+IMAGES = os.environ.get("IMAGES", RESULTS.rstrip("/").replace("results", "images") + "/crossarch")
 DPI = int(os.environ.get("DPI", 600))
 
 # SG2044: the node with results (mc-peak-1 and mc-peak-2 are identical, one of them)
@@ -174,3 +177,22 @@ for hosts, tag in COMPARES:
         present = [t for t, _, _ in TYPES if data[h][t]]
         panels.append((f"{name}\n" + " / ".join(present), bars, curves))
     figure(panels, "f64 / f32 / f16", f"{EXERCISE}_types{tag}.png")
+
+    # the same, with the scalar times of each type (gray, darker for wider types) before autovec and intrinsics
+    GRAYS = {"f64": "0.25", "f32": "0.5", "f16": "0.7"}
+    panels = []
+    for h in hosts:
+        name, vec, vname = info[h]
+        bars, curves = [], []
+        for t, _, color in TYPES:
+            times = data[h][t]
+            if times is None:
+                continue
+            bars.append((f"scalar {t}", GRAYS[t], times["scalar"], None))
+            if "autovec" in times:
+                bars.append((f"autovec {t}", color, times["autovec"], "//"))
+            bars.append((f"RVV / SVE {t}", color, times[vec], None))
+            curves.append((f"RVV / SVE {t}", color, speedup(times, vec)))
+        present = [t for t, _, _ in TYPES if data[h][t]]
+        panels.append((f"{name}\n" + " / ".join(present), bars, curves))
+    figure(panels, "f64 / f32 / f16", f"{EXERCISE}_types_scalar{tag}.png")
